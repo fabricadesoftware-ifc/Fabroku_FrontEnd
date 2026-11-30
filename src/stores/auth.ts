@@ -1,7 +1,7 @@
 import type { AuthUser as User } from '@/modules/auth/domain/models'
 
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { CheckSession, Login, Logout } from '@/modules/auth'
 import { authNavigator } from '@/modules/auth/infrastructure/browser-auth-navigator'
@@ -17,6 +17,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   // Com cookies httpOnly, verificamos autenticação via endpoint /auth/check/
   const isAuthenticated = computed(() => !!user.value)
+
+  // métricas: manda o id do usuário logado para o Matomo e o OpenReplay (null no logout)
+  watch(() => user.value?.id, (id) => (window as unknown as { __metricasUsuario?: (id: string | number | null) => void }).__metricasUsuario?.(id ?? null), { immediate: true })
 
   // Verifica se está autenticado (chama o backend)
   const checkAuth = async (): Promise<boolean> => {

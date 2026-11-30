@@ -35,6 +35,47 @@
     />
     <meta name="robots" content="index, follow" />
     <title>Fabroku — PaaS da Fábrica de Software (IFC Araquari)</title>
+    <!-- Matomo (https://metricas.fabricadesoftware.ifc.edu.br, site 4): visitas, fluxo entre páginas e erros de JS -->
+    <script>
+      (function () {
+        if (['fabroku.fabricadesoftware.ifc.edu.br'].indexOf(location.hostname) < 0) return; // só em produção
+        var _paq = (window._paq = window._paq || []);
+        var u = 'https://metricas.fabricadesoftware.ifc.edu.br/';
+        _paq.push(['enableJSErrorTracking']);
+        _paq.push(['enableHeartBeatTimer']);
+        _paq.push(['trackPageView']);
+        _paq.push(['enableLinkTracking']);
+        _paq.push(['setTrackerUrl', u + 'm.php']);
+        _paq.push(['setSiteId', '4']);
+        var d = document, g = d.createElement('script'), s = d.getElementsByTagName('script')[0];
+        g.async = true; g.src = u + 'm.js'; s.parentNode.insertBefore(g, s);
+        // SPA: cada troca de rota vira uma pageview
+        var ultima = location.href;
+        function rota() {
+          setTimeout(function () {
+            if (location.href === ultima) return;
+            _paq.push(['setReferrerUrl', ultima]);
+            ultima = location.href;
+            _paq.push(['setCustomUrl', ultima]);
+            _paq.push(['setDocumentTitle', document.title]);
+            _paq.push(['trackPageView']);
+            _paq.push(['enableLinkTracking']);
+          }, 100);
+        }
+        ['pushState', 'replaceState'].forEach(function (m) {
+          var original = history[m];
+          history[m] = function () { var r = original.apply(this, arguments); rota(); return r; };
+        });
+        window.addEventListener('popstate', rota);
+        // promessa rejeitada sem catch (ex.: chamada de API que falhou) também vira erro
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason;
+          var msg = r && (r.stack || r.message) ? (r.stack || r.message) : String(r);
+          _paq.push(['trackEvent', 'JavaScript Errors', location.href, 'Promise: ' + String(msg).slice(0, 500)]);
+        });
+      })();
+    </script>
+    <!-- fim Matomo -->
   </head>
   <body>
     <div id="app"></div>

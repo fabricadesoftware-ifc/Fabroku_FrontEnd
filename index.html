@@ -49,17 +49,18 @@
         _paq.push(['setSiteId', '4']);
         var d = document, g = d.createElement('script'), s = d.getElementsByTagName('script')[0];
         g.async = true; g.src = u + 'm.js'; s.parentNode.insertBefore(g, s);
+        // depois que o m.js carrega, window._paq vira outro objeto: sempre usar window._paq.push
         // SPA: cada troca de rota vira uma pageview
         var ultima = location.href;
         function rota() {
           setTimeout(function () {
             if (location.href === ultima) return;
-            _paq.push(['setReferrerUrl', ultima]);
+            window._paq.push(['setReferrerUrl', ultima]);
             ultima = location.href;
-            _paq.push(['setCustomUrl', ultima]);
-            _paq.push(['setDocumentTitle', document.title]);
-            _paq.push(['trackPageView']);
-            _paq.push(['enableLinkTracking']);
+            window._paq.push(['setCustomUrl', ultima]);
+            window._paq.push(['setDocumentTitle', document.title]);
+            window._paq.push(['trackPageView']);
+            window._paq.push(['enableLinkTracking']);
           }, 100);
         }
         ['pushState', 'replaceState'].forEach(function (m) {
@@ -71,7 +72,7 @@
         window.addEventListener('unhandledrejection', function (e) {
           var r = e.reason;
           var msg = r && (r.stack || r.message) ? (r.stack || r.message) : String(r);
-          _paq.push(['trackEvent', 'JavaScript Errors', location.href, 'Promise: ' + String(msg).slice(0, 500)]);
+          window._paq.push(['trackEvent', 'JavaScript Errors', location.href, 'Promise: ' + String(msg).slice(0, 500)]);
         });
       })();
     </script>

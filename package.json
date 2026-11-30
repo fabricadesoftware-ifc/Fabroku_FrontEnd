@@ -16,6 +16,8 @@
     "@fontsource/roboto": "5.2.10",
     "@iconify/json": "^2.2.472",
     "@mdi/font": "7.4.47",
+    "@openreplay/tracker": "18.2.0",
+    "@openreplay/tracker-vuex": "4.0.3",
     "@vueuse/core": "^14.3.0",
     "axios": "^1.16.0",
     "js-cookie": "^3.0.5",

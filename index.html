@@ -41,6 +41,8 @@
         if (['fabroku.fabricadesoftware.ifc.edu.br'].indexOf(location.hostname) < 0) return; // só em produção
         var _paq = (window._paq = window._paq || []);
         var u = 'https://metricas.fabricadesoftware.ifc.edu.br/';
+        // dados no corpo do POST: os bloqueadores reconhecem o Matomo pelos parâmetros da URL
+        _paq.push(['setRequestMethod', 'POST']);
         _paq.push(['enableJSErrorTracking']);
         _paq.push(['enableHeartBeatTimer']);
         _paq.push(['trackPageView']);

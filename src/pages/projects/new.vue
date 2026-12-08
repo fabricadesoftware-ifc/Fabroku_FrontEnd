@@ -29,6 +29,7 @@
         <!-- Usuário atual (sempre incluído) -->
         <v-chip
           v-if="authStore.user"
+          data-openreplay-obscured
           class="mb-3"
           color="primary"
           prepend-icon="mdi-account-check"

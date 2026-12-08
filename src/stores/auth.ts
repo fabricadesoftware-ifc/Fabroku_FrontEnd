@@ -1,7 +1,7 @@
 import type { AuthUser as User } from '@/modules/auth/domain/models'
 
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { CheckSession, Login, Logout } from '@/modules/auth'
 import { authNavigator } from '@/modules/auth/infrastructure/browser-auth-navigator'
@@ -17,6 +17,23 @@ export const useAuthStore = defineStore('auth', () => {
 
   // Com cookies httpOnly, verificamos autenticação via endpoint /auth/check/
   const isAuthenticated = computed(() => !!user.value)
+
+  // LGPD: aceitou a versão atual dos termos de uso e da política de privacidade?
+  const termosAceitos = computed(() => user.value?.termos_aceitos === true)
+
+  // métricas: manda o id do usuário logado para o Matomo e o OpenReplay (null no logout).
+  // Só depois do aceite dos termos: antes disso a navegação não é gravada.
+  watch(
+    () => [user.value?.id, termosAceitos.value] as const,
+    ([id, aceitos]) => (window as unknown as { __metricasUsuario?: (id: string | number | null) => void }).__metricasUsuario?.(id && aceitos ? id : null),
+    { immediate: true },
+  )
+
+  // LGPD: registra o aceite no backend e libera o uso (a janela de termos some)
+  const aceitarTermos = async () => {
+    await authRepository.aceitarTermos()
+    if (user.value) user.value = { ...user.value, termos_aceitos: true }
+  }
 
   // Verifica se está autenticado (chama o backend)
   const checkAuth = async (): Promise<boolean> => {
@@ -56,6 +73,8 @@ export const useAuthStore = defineStore('auth', () => {
     loading,
     error,
     isAuthenticated,
+    termosAceitos,
+    aceitarTermos,
     checkAuth,
     logout,
     login,

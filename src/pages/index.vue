@@ -66,6 +66,10 @@ meta:
               © {{ new Date().getFullYear() }} {{ platformStore.organizationName }}. Todos os
               direitos reservados.
             </p>
+            <p class="text-body-2 ma-0 mt-1" style="color: #9d9db9">
+              <a class="footer-link" href="/regras" style="color: inherit">Termos de uso</a> ·
+              <a class="footer-link" href="/privacidade" style="color: inherit">Política de privacidade</a>
+            </p>
           </v-col>
         </v-row>
       </v-container>

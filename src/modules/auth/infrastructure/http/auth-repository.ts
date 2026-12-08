@@ -48,6 +48,15 @@ export class HttpAuthRepository implements AuthRepository {
     }
   }
 
+  // LGPD: registra o aceite da versão atual dos termos de uso e da privacidade
+  async aceitarTermos (): Promise<void> {
+    try {
+      await this.client.post('/auth/termos/aceitar/')
+    } catch (error) {
+      throw toAuthError(error)
+    }
+  }
+
   async refresh (refreshToken?: string): Promise<unknown> {
     try {
       const response = await this.client.post('/token/refresh/', refreshToken ? { refresh: refreshToken } : undefined)

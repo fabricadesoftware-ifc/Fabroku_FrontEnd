@@ -4,41 +4,30 @@ meta:
 </route>
 
 <template>
-  <div class="rules-page">
-    <main class="rules-wrap rules-body">
-      <h1 class="rules-title">Regras de uso</h1>
-
-      <p class="rules-lead">
-        Ao fazer deploy no Fabroku, você concorda com estas regras. Última atualização: {{ lastUpdated }}.
-      </p>
-
-      <section v-for="(section, index) in sections" :key="section.title" class="rules-section">
-        <h2>{{ index + 1 }}. {{ section.title }}</h2>
-
-        <p v-if="section.intro">{{ section.intro }}</p>
-
-        <ul>
-          <li v-for="item in section.items" :key="item">{{ item }}</li>
-        </ul>
-      </section>
-    </main>
-
-    <footer class="rules-footer">
-      <div class="rules-wrap">Fabroku · Fábrica de Software · IFC</div>
-    </footer>
-  </div>
+  <LegalPage
+    lead="Estas são as regras e os termos de uso do Fabroku. Para usar a plataforma, você precisa aceitá-los, junto com a política de privacidade."
+    :sections="sections"
+    title="Regras e termos de uso"
+  />
 </template>
 
 <script setup lang="ts">
-  interface RulesSection {
-    title: string
-    intro?: string
-    items: string[]
-  }
+  import { CONTATO_PRIVACIDADE, type LegalSection } from '@/shared/termos'
 
-  const lastUpdated = '27/10/2026'
-
-  const sections: RulesSection[] = [
+  const sections: LegalSection[] = [
+    {
+      title: 'Sobre o Fabroku',
+      items: [
+        'O Fabroku é a plataforma de hospedagem de aplicações do Instituto Federal Catarinense (IFC) Campus Araquari, desenvolvida e mantida pela Fábrica de Software, programa de pesquisa e extensão do campus.',
+      ],
+    },
+    {
+      title: 'Aceite',
+      items: [
+        'Para usar o Fabroku depois do login, você precisa ler e aceitar estes termos e a Política de privacidade. O aceite fica registrado com a data e a versão do texto.',
+        'Quando o texto mudar de forma relevante, pediremos um novo aceite no próximo acesso.',
+      ],
+    },
     {
       title: 'Quem pode usar',
       items: [
@@ -75,7 +64,7 @@ meta:
       ],
     },
     {
-      title: 'Dados pessoais',
+      title: 'Dados pessoais nos seus apps',
       items: [
         'Colete apenas os dados pessoais necessários para o projeto, conforme a LGPD.',
         'Não armazene dados sensíveis (saúde, documentos, dados bancários) de pessoas reais.',
@@ -91,10 +80,12 @@ meta:
       ],
     },
     {
-      title: 'Registro de atividades',
+      title: 'Registro de atividades e da navegação',
       items: [
         'Deploys, comandos executados nos apps e sessões interativas ficam registrados para auditoria e suporte.',
-        'Esses registros são acessíveis à administração da plataforma.',
+        'Para medir o uso e encontrar erros, o painel registra estatísticas de acesso e a sua navegação depois do login (cliques, telas e chamadas ao servidor). Senhas, tokens, campos de formulário, e-mails, o seu nome e a sua foto são ocultados; as gravações da navegação são apagadas em até 2 dias.',
+        'Com sua autorização na hora, a equipe de suporte pode ver sua tela ao vivo para ajudar; você pode recusar.',
+        'Esses registros são acessíveis só à administração da plataforma. Os detalhes estão na Política de privacidade.',
       ],
     },
     {
@@ -106,65 +97,9 @@ meta:
         'Comunicar a coordenação do curso ou a direção do campus.',
       ],
     },
+    {
+      title: 'Contato',
+      items: [`Dúvidas sobre estas regras: ${CONTATO_PRIVACIDADE}.`],
+    },
   ]
 </script>
-
-<style scoped>
-  .rules-page {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    background: #ffffff;
-    color: #1f2328;
-  }
-
-  .rules-wrap {
-    width: 100%;
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 0 16px;
-  }
-
-  .rules-body {
-    flex: 1;
-    padding-top: 40px;
-    padding-bottom: 48px;
-    line-height: 1.65;
-  }
-
-  .rules-title {
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 8px;
-  }
-
-  .rules-lead {
-    color: #57606a;
-    margin-bottom: 32px;
-  }
-
-  .rules-section h2 {
-    font-size: 1.15rem;
-    font-weight: 600;
-    margin: 28px 0 8px;
-  }
-
-  .rules-section p {
-    margin-bottom: 8px;
-  }
-
-  .rules-section ul {
-    padding-left: 22px;
-  }
-
-  .rules-section li {
-    margin-bottom: 4px;
-  }
-
-  .rules-footer {
-    border-top: 1px solid #e5e7eb;
-    padding: 20px 0;
-    color: #57606a;
-    font-size: 0.875rem;
-  }
-</style>

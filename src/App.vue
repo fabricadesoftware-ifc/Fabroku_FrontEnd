@@ -3,5 +3,6 @@
     <v-main>
       <router-view />
     </v-main>
+    <TermosAceite />
   </v-app>
 </template>

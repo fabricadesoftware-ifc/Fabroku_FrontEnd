@@ -34,6 +34,7 @@ declare module 'vue' {
     DashboardComponent: typeof import('./components/dashboard/DashboardComponent.vue')['default']
     IconCloudDemo: typeof import('./components/demo/IconCloudDemo.vue')['default']
     InteractiveIconCloud: typeof import('./components/ui/InteractiveIconCloud.vue')['default']
+    LegalPage: typeof import('./components/LegalPage.vue')['default']
     Login: typeof import('./components/login/index.vue')['default']
     LogViewer: typeof import('./components/logs/LogViewer.vue')['default']
     ProjectsComponent: typeof import('./components/projects/ProjectsComponent.vue')['default']
@@ -45,6 +46,7 @@ declare module 'vue' {
     ServiceLinkDialog: typeof import('./components/projects/ServiceLinkDialog.vue')['default']
     ServiceProvisionProgress: typeof import('./components/projects/ServiceProvisionProgress.vue')['default']
     SettingComponent: typeof import('./components/settings/SettingComponent.vue')['default']
+    TermosAceite: typeof import('./components/TermosAceite.vue')['default']
     UnifiedLogsMock: typeof import('./components/logs/UnifiedLogsMock.vue')['default']
     UserAvatar: typeof import('./components/ui/UserAvatar.vue')['default']
   }

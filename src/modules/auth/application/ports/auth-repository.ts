@@ -5,6 +5,7 @@ export interface AuthRepository {
   getCurrentUser: () => Promise<AuthUser>
   logout: () => Promise<void>
   refresh: (refreshToken?: string) => Promise<unknown>
+  aceitarTermos: () => Promise<void>
 }
 
 export interface AuthNavigator {

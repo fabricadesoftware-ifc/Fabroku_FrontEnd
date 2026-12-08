@@ -20,10 +20,11 @@
           >
             <UserAvatar
               :alt="authStore.user?.name || 'Usuario'"
+              data-openreplay-obscured
               :src="authStore.user?.avatar_url"
             />
 
-            <div class="ml-2">
+            <div class="ml-2" data-openreplay-obscured>
               <div class="text-subtitle-2 font-weight-medium text-capitalize">
                 {{ authStore.user?.name || "Usuário" }}
               </div>

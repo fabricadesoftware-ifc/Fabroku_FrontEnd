@@ -15,4 +15,6 @@ export interface AuthUser {
   services_count?: number
   custom_max_apps?: number | null
   custom_max_services?: number | null
+  // LGPD: aceitou a versão atual dos termos de uso e da política de privacidade
+  termos_aceitos?: boolean
 }

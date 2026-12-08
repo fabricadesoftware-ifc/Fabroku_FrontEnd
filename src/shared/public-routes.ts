@@ -7,6 +7,8 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   '/callback/',
   '/regras',
   '/regras/',
+  '/privacidade',
+  '/privacidade/',
 ])
 
 export function isPublicRoute (path: string) {

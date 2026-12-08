@@ -72,6 +72,13 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/privacidade': RouteRecordInfo<
+      '/privacidade',
+      '/privacidade',
+      Record<never, never>,
+      Record<never, never>,
+      | never
+    >,
     '/projects/': RouteRecordInfo<
       '/projects/',
       '/projects',
@@ -201,6 +208,12 @@ declare module 'vue-router/auto-routes' {
     'src/pages/documentation/index.vue': {
       routes:
         | '/documentation/'
+      views:
+        | never
+    }
+    'src/pages/privacidade.vue': {
+      routes:
+        | '/privacidade'
       views:
         | never
     }

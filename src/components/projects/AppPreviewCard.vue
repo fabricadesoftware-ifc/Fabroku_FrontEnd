@@ -33,7 +33,7 @@
               variant="text"
               @click="reloadPreview"
             >
-              <v-icon color="grey-lighten-1" size="14">mdi-refresh</v-icon>
+              <v-icon class="text-medium-emphasis" size="14">mdi-refresh</v-icon>
 
               <v-tooltip activator="parent" location="top">
                 Recarregar preview
@@ -47,7 +47,7 @@
               variant="text"
               @click="copyUrl"
             >
-              <v-icon color="grey-lighten-1" size="14">
+              <v-icon class="text-medium-emphasis" size="14">
                 {{ copied ? 'mdi-check' : 'mdi-content-copy' }}
               </v-icon>
 
@@ -65,7 +65,7 @@
               target="_blank"
               variant="text"
             >
-              <v-icon color="grey-lighten-1" size="14">mdi-open-in-new</v-icon>
+              <v-icon class="text-medium-emphasis" size="14">mdi-open-in-new</v-icon>
 
               <v-tooltip activator="parent" location="top">
                 Abrir em nova aba

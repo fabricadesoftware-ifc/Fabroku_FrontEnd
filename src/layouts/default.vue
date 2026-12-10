@@ -3,6 +3,10 @@
     <v-app-bar v-if="mobile" density="comfortable" elevation="1">
       <v-app-bar-nav-icon aria-label="Abrir menu" @click="drawer = !drawer" />
       <v-app-bar-title>Fabroku</v-app-bar-title>
+
+      <template #append>
+        <ThemeMenu />
+      </template>
     </v-app-bar>
 
     <v-navigation-drawer
@@ -33,7 +37,10 @@
 
           <v-spacer />
 
-          <AdminNotificationsBell v-if="authStore.user?.is_superuser" class="mt-3" />
+          <div class="d-flex align-center ga-1 mt-3">
+            <ThemeMenu v-if="!mobile" />
+            <AdminNotificationsBell v-if="authStore.user?.is_superuser" />
+          </div>
         </v-sheet>
 
         <v-list class="d-flex flex-column align-center px-2">
@@ -105,13 +112,17 @@
   import { useRoute } from 'vue-router'
   import { useDisplay } from 'vuetify'
   import AdminNotificationsBell from '@/components/admin/AdminNotificationsBell.vue'
+  import ThemeMenu from '@/components/ui/ThemeMenu.vue'
   import UserAvatar from '@/components/ui/UserAvatar.vue'
+  import { useThemeMode } from '@/composables/useThemeMode'
   import { useWebMcpTools } from '@/composables/useWebMcpTools'
   import { useAuthStore } from '@/stores'
   const authStore = useAuthStore()
   const { mobile } = useDisplay()
   const drawer = ref(!mobile.value)
   const route = useRoute()
+  // Fica aqui (e não só no menu) para o modo "seguir o sistema" valer mesmo com a gaveta fechada.
+  useThemeMode()
 
   // Ícone outline por padrão; a versão preenchida marca a seção ativa.
   function navIcon (path: string, filled: string, outline: string): string {

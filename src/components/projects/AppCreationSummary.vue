@@ -30,7 +30,7 @@
         color="primary"
         :disabled="!canDeploy"
         :loading="loading"
-        prepend-icon="mdi-rocket-launch"
+        :prepend-icon="icons.deploy"
         size="large"
         @click="emit('deploy')"
       >Deploy App</v-btn>
@@ -41,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+  import { icons } from '@/shared/icons'
   defineProps<{
     repo: string
     branch: string

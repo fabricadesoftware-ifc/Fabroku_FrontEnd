@@ -14,7 +14,7 @@
               color="primary"
               :disabled="!appName"
               :loading="creating"
-              prepend-icon="mdi-database-plus"
+              :prepend-icon="icons.addDatabase"
               size="small"
               variant="flat"
             >
@@ -172,8 +172,9 @@
 
 <script setup lang="ts">
   import type { Service } from '@/modules/services/domain/models'
-
   import { computed } from 'vue'
+
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     services: Service[]

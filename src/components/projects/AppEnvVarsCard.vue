@@ -25,7 +25,7 @@
 
         <v-btn
           color="primary"
-          prepend-icon="mdi-plus"
+          :prepend-icon="icons.add"
           size="small"
           variant="flat"
           @click="openAddDialog"
@@ -153,7 +153,7 @@
 
         <v-btn
           class="mt-1"
-          prepend-icon="mdi-plus"
+          :prepend-icon="icons.add"
           size="small"
           variant="text"
           @click="newEnvVars.push({ key: '', value: '' })"
@@ -264,6 +264,7 @@ PORT=3000"
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     variables?: Record<string, string>

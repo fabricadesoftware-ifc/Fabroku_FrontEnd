@@ -47,6 +47,7 @@ declare module 'vue' {
     ServiceProvisionProgress: typeof import('./components/projects/ServiceProvisionProgress.vue')['default']
     SettingComponent: typeof import('./components/settings/SettingComponent.vue')['default']
     TermosAceite: typeof import('./components/TermosAceite.vue')['default']
+    ThemeMenu: typeof import('./components/ui/ThemeMenu.vue')['default']
     UnifiedLogsMock: typeof import('./components/logs/UnifiedLogsMock.vue')['default']
     UserAvatar: typeof import('./components/ui/UserAvatar.vue')['default']
   }

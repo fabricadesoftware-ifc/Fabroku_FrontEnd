@@ -2,7 +2,7 @@
   <v-container class="px-10 py-2" fluid>
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push('/projects')"
     >
@@ -250,7 +250,7 @@
 
           <v-btn
             color="primary"
-            prepend-icon="mdi-plus"
+            :prepend-icon="icons.add"
             :to="`/projects/${projectId}/new`"
           >
             Novo App
@@ -322,13 +322,12 @@
 <script setup lang="ts">
   import type { AuthUser as User } from '@/modules/auth/domain/models'
   import type { Project, ProjectUser } from '@/modules/projects/domain/models'
-
   import { computed, nextTick, onMounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
-
   import UserAvatar from '@/components/ui/UserAvatar.vue'
   import { projectMemberDirectory } from '@/modules/projects/infrastructure/http/project-member-directory'
   import { useProjectMemberSearch } from '@/modules/projects/presentation/composables/use-project-member-search'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useAuthStore, useProjectStore } from '@/stores'
   import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
 

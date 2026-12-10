@@ -3,7 +3,7 @@
     <div class="d-flex justify-space-between align-center mb-6">
       <h1 class="text-h4">Meus Projetos</h1>
 
-      <v-btn color="primary" prepend-icon="mdi-plus" to="/projects/new">
+      <v-btn color="primary" :prepend-icon="icons.add" to="/projects/new">
         Novo Projeto
       </v-btn>
     </div>
@@ -125,9 +125,9 @@
 
 <script setup lang="ts">
   import type { Project } from '@/modules/projects/domain/models'
-
   import { computed, onMounted, ref } from 'vue'
 
+  import { icons } from '@/shared/icons'
   import { useProjectStore } from '@/stores'
 
   const projectStore = useProjectStore()

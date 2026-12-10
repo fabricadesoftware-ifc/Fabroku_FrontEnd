@@ -2,7 +2,7 @@
   <v-container>
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push('/admin')"
     >
@@ -16,8 +16,8 @@
         <div class="d-flex align-center ga-4">
           <UserAvatar
             :alt="user.name || user.email"
-            :src="user.avatar_url"
             size="80"
+            :src="user.avatar_url"
           />
 
           <div>
@@ -66,6 +66,7 @@
               <div class="mb-4">
                 <div class="d-flex justify-space-between align-center mb-2">
                   <span class="text-body-2">Apps</span>
+
                   <v-chip
                     :color="getQuotaColor(user.apps_count, user.max_apps)"
                     size="small"
@@ -78,8 +79,8 @@
                 <v-progress-linear
                   v-if="!user.is_superuser"
                   :color="getQuotaColor(user.apps_count, user.max_apps)"
-                  :model-value="getQuotaPercentage(user.apps_count, user.max_apps)"
                   height="8"
+                  :model-value="getQuotaPercentage(user.apps_count, user.max_apps)"
                   rounded
                 />
               </div>
@@ -87,6 +88,7 @@
               <div>
                 <div class="d-flex justify-space-between align-center mb-2">
                   <span class="text-body-2">Serviços</span>
+
                   <v-chip
                     :color="getQuotaColor(user.services_count, user.max_services)"
                     size="small"
@@ -99,8 +101,8 @@
                 <v-progress-linear
                   v-if="!user.is_superuser"
                   :color="getQuotaColor(user.services_count, user.max_services)"
-                  :model-value="getQuotaPercentage(user.services_count, user.max_services)"
                   height="8"
+                  :model-value="getQuotaPercentage(user.services_count, user.max_services)"
                   rounded
                 />
               </div>
@@ -145,6 +147,7 @@
             <v-icon class="mr-2">mdi-folder-multiple</v-icon>
             Projetos do Usuário
           </h2>
+
           <v-chip>
             {{ userProjects.length }} {{ userProjects.length === 1 ? 'projeto' : 'projetos' }}
           </v-chip>
@@ -176,6 +179,7 @@
               <v-card-text class="flex-grow-1">
                 <div>
                   <span class="text-caption text-medium-emphasis">Membros:</span>
+
                   <div class="d-flex flex-wrap ga-1 mt-1">
                     <v-chip
                       v-for="u in project.users_detail?.slice(0, 3)"
@@ -184,6 +188,7 @@
                     >
                       {{ u.name || u.email }}
                     </v-chip>
+
                     <v-chip v-if="(project.users_detail?.length || 0) > 3" size="x-small">
                       +{{ (project.users_detail?.length || 0) - 3 }}
                     </v-chip>
@@ -217,6 +222,7 @@
             <v-icon class="mr-2">mdi-application</v-icon>
             Apps do Usuário
           </h2>
+
           <v-chip>
             {{ userApps.length }} {{ userApps.length === 1 ? 'app' : 'apps' }}
           </v-chip>
@@ -232,6 +238,7 @@
                   <v-icon class="mr-2" :color="getStatusColor(app.status)">
                     {{ getStatusIcon(app.status) }}
                   </v-icon>
+
                   <span class="text-truncate">{{ app.name }}</span>
                 </div>
               </v-card-title>
@@ -275,6 +282,7 @@
       <v-icon class="mb-4" color="error" size="64">mdi-account-alert</v-icon>
       <h3 class="text-h6 mb-2">Usuário não encontrado</h3>
       <p class="text-grey">O usuário solicitado não existe ou você não tem permissão para visualizá-lo</p>
+
       <v-btn class="mt-4" color="primary" @click="$router.push('/admin')">
         Voltar para Administração
       </v-btn>
@@ -283,21 +291,22 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, ref } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
-
-  import UserAvatar from '@/components/ui/UserAvatar.vue'
   import type { AdminUser } from '@/modules/administration/domain/models'
   import type { App } from '@/modules/applications/domain/models'
   import type { Project } from '@/modules/projects/domain/models'
+
+  import { computed, onMounted, ref } from 'vue'
+  import { useRoute, useRouter } from 'vue-router'
+  import UserAvatar from '@/components/ui/UserAvatar.vue'
   import { adminUserRepository } from '@/modules/administration'
   import { useAdminUsers } from '@/modules/administration/presentation/composables/use-admin-users'
-  import { useProjectStore, useAppStore } from '@/stores'
+  import { icons } from '@/shared/icons'
+  import { useAppStore, useProjectStore } from '@/stores'
   import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
 
   const route = useRoute()
   const router = useRouter()
-  const userId = parseInt((route.params as { userId: string }).userId || '0', 10)
+  const userId = Number.parseInt((route.params as { userId: string }).userId || '0', 10)
 
   const projectStore = useProjectStore()
   const appStore = useAppStore()
@@ -310,19 +319,19 @@
   const allApps = ref<App[]>([])
 
   const user = computed<AdminUser | null>(() =>
-    users.value.find(u => u.id === userId) || null
+    users.value.find(u => u.id === userId) || null,
   )
 
   const userProjects = computed(() =>
     allProjects.value.filter(project =>
-      project.users_detail?.some(u => u.id === userId)
-    )
+      project.users_detail?.some(u => u.id === userId),
+    ),
   )
 
   const userApps = computed(() => {
-    const projectIds = userProjects.value.map(p => p.id).filter(Boolean)
+    const projectIds = new Set(userProjects.value.map(p => p.id).filter(Boolean))
     return allApps.value.filter(app =>
-      projectIds.includes(app.project)
+      projectIds.has(app.project),
     )
   })
 

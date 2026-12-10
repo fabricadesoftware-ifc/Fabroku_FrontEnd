@@ -2,7 +2,7 @@
   <v-container max-width="700">
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push('/projects')"
     >
@@ -29,9 +29,9 @@
         <!-- Usuário atual (sempre incluído) -->
         <v-chip
           v-if="authStore.user"
-          data-openreplay-obscured
           class="mb-3"
           color="primary"
+          data-openreplay-obscured
           prepend-icon="mdi-account-check"
         >
           <UserAvatar
@@ -140,13 +140,12 @@
 
 <script setup lang="ts">
   import type { AuthUser as User } from '@/modules/auth/domain/models'
-
   import { ref } from 'vue'
   import { useRouter } from 'vue-router'
-
   import UserAvatar from '@/components/ui/UserAvatar.vue'
   import { projectMemberDirectory } from '@/modules/projects/infrastructure/http/project-member-directory'
   import { useProjectMemberSearch } from '@/modules/projects/presentation/composables/use-project-member-search'
+  import { icons } from '@/shared/icons'
   import { useAuthStore, useProjectStore } from '@/stores'
 
   const router = useRouter()

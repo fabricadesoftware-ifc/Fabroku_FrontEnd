@@ -25,7 +25,7 @@
         @click="mode = opcao.value"
       >
         <template v-if="mode === opcao.value" #append>
-          <v-icon icon="mdi-check" size="18" />
+          <v-icon :icon="icons.check" size="18" />
         </template>
       </v-list-item>
     </v-list>
@@ -34,15 +34,17 @@
 
 <script setup lang="ts">
   import type { ThemeMode } from '@/composables/useThemeMode'
+  import type { AppIcon } from '@/shared/icons'
   import { computed } from 'vue'
   import { useThemeMode } from '@/composables/useThemeMode'
+  import { icons } from '@/shared/icons'
 
   const { mode } = useThemeMode()
 
-  const opcoes: { value: ThemeMode, icon: string, label: string }[] = [
-    { value: 'light', icon: 'mdi-white-balance-sunny', label: 'Claro' },
-    { value: 'dark', icon: 'mdi-weather-night', label: 'Escuro' },
-    { value: 'system', icon: 'mdi-monitor', label: 'Seguir o sistema' },
+  const opcoes: { value: ThemeMode, icon: AppIcon, label: string }[] = [
+    { value: 'light', icon: icons.sun, label: 'Claro' },
+    { value: 'dark', icon: icons.moon, label: 'Escuro' },
+    { value: 'system', icon: icons.monitor, label: 'Seguir o sistema' },
   ]
 
   // O botão mostra o ícone da escolha atual, como no GitHub e na Vercel.

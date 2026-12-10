@@ -2,7 +2,7 @@
   <v-container>
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push('/admin')"
     >
@@ -149,8 +149,8 @@
 <script setup lang="ts">
   import { computed, onMounted, ref } from 'vue'
   import { useRoute } from 'vue-router'
-
   import UserAvatar from '@/components/ui/UserAvatar.vue'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useProjectStore } from '@/stores'
   import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
 

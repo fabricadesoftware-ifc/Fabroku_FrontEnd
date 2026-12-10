@@ -2,7 +2,7 @@
   <v-container class="px-10 py-2" fluid>
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push(`/projects/${projectId}`)"
     >
@@ -38,7 +38,7 @@
         <v-btn
           color="primary"
           :loading="refreshing"
-          prepend-icon="mdi-refresh"
+          :prepend-icon="icons.restart"
           variant="tonal"
           @click="refreshStatus"
         >
@@ -219,7 +219,6 @@
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-
   import AppActionsCard from '@/components/projects/AppActionsCard.vue'
   import AppDatabaseCard from '@/components/projects/AppDatabaseCard.vue'
   import AppDetailsCard from '@/components/projects/AppDetailsCard.vue'
@@ -241,6 +240,7 @@
   import { useTaskLogStream } from '@/modules/logs/presentation/composables/use-task-log-stream'
   import { serviceRepository } from '@/modules/services/infrastructure/http/service-repository'
   import { getHttpErrorMessage } from '@/shared/errors/http-error'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useAuthStore, useLogStore } from '@/stores'
   import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
   async function diagnoseAppError () {

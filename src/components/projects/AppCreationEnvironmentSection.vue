@@ -14,7 +14,7 @@
           <div class="d-flex ga-2 mb-4">
             <v-btn
               color="primary"
-              prepend-icon="mdi-plus"
+              :prepend-icon="icons.add"
               size="small"
               variant="tonal"
               @click="emit('add')"
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+  import { icons } from '@/shared/icons'
   interface EnvironmentEntry { key: string, value: string }
 
   defineProps<{ variables: EnvironmentEntry[] }>()

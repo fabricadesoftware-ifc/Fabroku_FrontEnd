@@ -85,7 +85,7 @@
         block
         color="error"
         :disabled="status === 'DELETING'"
-        prepend-icon="mdi-delete"
+        :prepend-icon="icons.delete"
         variant="outlined"
         @click="confirmDelete = true"
       >
@@ -103,7 +103,7 @@
         block
         color="primary"
         :href="getAppUrl(domain)"
-        prepend-icon="mdi-open-in-new"
+        :prepend-icon="icons.openExternal"
         target="_blank"
         variant="flat"
       >
@@ -158,8 +158,8 @@
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
-
   import { isTransientAppStatus } from '@/modules/applications/domain/models'
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     status?: string

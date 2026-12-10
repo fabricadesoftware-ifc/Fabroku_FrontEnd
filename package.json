@@ -21,6 +21,7 @@
     "@vueuse/core": "^14.3.0",
     "axios": "^1.16.0",
     "js-cookie": "^3.0.5",
+    "kubai-icons-vue": "^0.23.1",
     "pinia": "^3.0.4",
     "simple-icons": "^16.19.0",
     "vite-plugin-vue-layouts-next": "^2.1.0",

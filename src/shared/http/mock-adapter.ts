@@ -46,6 +46,8 @@ const services = [
   { id: 2, name: 'portal-cache', service_type: 'redis', app: null, project: 'p1', container_name: 'dokku.redis.portal-cache', env_key: 'REDIS_URL', image: 'redis', image_version: '7', host: 'dokku-redis-portal-cache', port: 6379, created_at: ago(4000), updated_at: ago(100) },
   { id: 3, name: 'estagios-db', service_type: 'postgis', app: 3, project: 'p2', container_name: 'dokku.postgis.estagios-db', env_key: 'DATABASE_URL', image: 'postgis/postgis', image_version: '16', host: 'dokku-postgis-estagios-db', port: 5432, created_at: ago(3000), updated_at: ago(100) },
 ]
+// Serviços em criação: get_service_status responde PROGRESS até prontoEm.
+const provisionando = new Map<number, { prontoEm: number, falha: boolean, concluir: () => void }>()
 
 const apps = [
   { id: 1, name: 'portal-api', git: 'https://github.com/exemplo/portal-api', branch: 'main', project: 'p1', created_at: ago(60 * 24 * 20), updated_at: ago(30), status: 'RUNNING', domain: 'portal-api.exemplo.com.br', port: 5000, variables: { DEBUG: 'false', SECRET_KEY: '••••••••', ALLOWED_HOSTS: '*' }, task_id: null, name_dokku: 'portal-api', is_owner: true, services: [services[0]], last_commit_sha: 'a1b2c3d4e5f6' },
@@ -258,25 +260,51 @@ const routes: Array<[string, RegExp, Handler]> = [
       redis: ['redis', '7', 'REDIS_URL', 6379],
     }
     const [image, versao, envKey, port] = imagem[tipo] ?? imagem.postgres!
+    // Como no backend: nasce "provisionando" (sem contêiner, com task_id) e fica pronto em ~8 s.
+    // Para simular falha: localStorage.setItem('fabroku-mock-servico-falha', '1')
     const servico = {
       id: Math.max(...services.map(sv => sv.id)) + 1,
       name: nome, service_type: tipo, app: app?.id ?? null, project: app?.project ?? String(pedido.project ?? 'p1'),
-      container_name: `dokku.${tipo}.${nome}`, env_key: envKey, image, image_version: versao,
-      host: `dokku-${tipo}-${nome}`, port, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      container_name: null as string | null, env_key: envKey, image, image_version: versao, task_id: `task-servico-${Date.now()}` as string | null,
+      host: 'provisionando...', port, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     }
-    services.push(servico as (typeof services)[number])
-    if (app) {
-      ;(app.services as unknown[]).push(servico)
-      ;(app.variables as Record<string, string>)[envKey] = `${tipo}://${nome}:••••@dokku-${tipo}-${nome}:${port}/${nome.replaceAll('-', '_')}`
-    }
-    return { ...servico, task_id: 'task-servico' }
+    services.push(servico as unknown as (typeof services)[number])
+    provisionando.set(servico.id, {
+      prontoEm: Date.now() + 8000,
+      falha: localStorage.getItem('fabroku-mock-servico-falha') === '1',
+      concluir: () => {
+        servico.container_name = `dokku.${tipo}.${nome}`
+        servico.host = `dokku-${tipo}-${nome}`
+        servico.task_id = null
+        if (app) {
+          ;(app.services as unknown[]).push(servico)
+          ;(app.variables as Record<string, string>)[envKey] = `${tipo}://${nome}:••••@dokku-${tipo}-${nome}:${port}/${nome.replaceAll('-', '_')}`
+        }
+      },
+    })
+    return { ...servico }
   }],
   ['GET', /^\/git\/repos$/, () => [
     { id: 1, name: 'meu-tcc', full_name: 'jonatasperaza/meu-tcc', html_url: 'https://github.com/jonatasperaza/meu-tcc', description: 'TCC: API em Django', private: false, default_branch: 'main', clone_url: 'https://github.com/jonatasperaza/meu-tcc.git', ssh_url: 'git@github.com:jonatasperaza/meu-tcc.git' },
     { id: 2, name: 'portal-api', full_name: 'jonatasperaza/portal-api', html_url: 'https://github.com/jonatasperaza/portal-api', description: null, private: false, default_branch: 'main', clone_url: 'https://github.com/jonatasperaza/portal-api.git', ssh_url: 'git@github.com:jonatasperaza/portal-api.git' },
   ]],
   ['GET', /^\/git\/branches$/, () => ['main', 'develop']],
-  ['GET', /^\/apps\/services\/(\d+)\/get_service_status\/$/, () => ({ task_id: 'task-demo', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' })],
+  ['GET', /^\/apps\/services\/(\d+)\/get_service_status\/$/, (_c, m) => {
+    const p = provisionando.get(Number(m[1]))
+    if (!p) {
+      return { task_id: 'task-demo', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' }
+    }
+    const falta = p.prontoEm - Date.now()
+    if (falta > 0) {
+      return { task_id: 'task-servico', state: 'PROGRESS', current: Math.round(100 - falta / 80), total: 100, status: 'Provisionando o serviço…' }
+    }
+    if (p.falha) {
+      return { task_id: 'task-servico', state: 'FAILURE', status: 'Falha ao criar o contêiner do serviço (simulada).' }
+    }
+    p.concluir()
+    provisionando.delete(Number(m[1]))
+    return { task_id: 'task-servico', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' }
+  }],
   ['POST', /^\/apps\/services\/(\d+)\/(link|unlink)\/$/, (_c, m) => services.find(s => s.id === Number(m[1])) ?? services[0]],
   ['DELETE', /^\/apps\/services\/(\d+)\/$/, () => ({})],
   ['GET', /^\/admin-api\/notifications\/unread_count\/$/, () => ({ count: 2 })],

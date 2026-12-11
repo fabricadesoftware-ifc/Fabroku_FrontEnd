@@ -67,6 +67,12 @@ const logs = Array.from({ length: 24 }, (_, i) => ({
   created_at: ago(60 - i * 2),
 }))
 
+// Processos do Procfile (a escala do mock muda estes números).
+const processes = [
+  { id: 1, process_name: 'web', quantity: 1, desired_quantity: 1, current_quantity: 1, last_synced_at: ago(12) },
+  { id: 2, process_name: 'worker', quantity: 2, desired_quantity: 2, current_quantity: 2, last_synced_at: ago(12) },
+]
+
 const page = <T>(results: T[]) => ({ count: results.length, next: null, previous: null, results })
 
 type Handler = (config: InternalAxiosRequestConfig, match: RegExpMatchArray) => unknown
@@ -190,9 +196,19 @@ const routes: Array<[string, RegExp, Handler]> = [
     const status = { start: 'STARTING', stop: 'STOPPING', restart: 'RESTARTING' }[m[2] as 'start' | 'stop' | 'restart']
     return { ...iniciaOperacao(app, status), status }
   }],
-  ['GET', /^\/apps\/apps\/(\d+)\/processes\/$/, () => ({ max_instances: 5, processes: [{ id: 1, process_name: 'web', quantity: 1, desired_quantity: 1, current_quantity: 1 }, { id: 2, process_name: 'worker', quantity: 2, desired_quantity: 2, current_quantity: 2 }] })],
+  ['GET', /^\/apps\/apps\/(\d+)\/processes\/$/, () => ({ max_instances: 5, processes })],
   ['POST', /^\/apps\/apps\/(\d+)\/redeploy\/$/, (_c, m) => iniciaOperacao(apps.find(a => a.id === Number(m[1])) ?? apps[0]!, 'DEPLOYING')],
-  ['POST', /^\/apps\/apps\/(\d+)\/(scale_processes|run_command)\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
+  ['POST', /^\/apps\/apps\/(\d+)\/scale_processes\/$/, c => {
+    const pedido = JSON.parse(c.data ?? '{}').processes ?? {}
+    for (const proc of processes) {
+      if (typeof pedido[proc.process_name] === 'number') {
+        proc.quantity = proc.desired_quantity = proc.current_quantity = pedido[proc.process_name]
+        proc.last_synced_at = new Date().toISOString()
+      }
+    }
+    return { status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-escala' }
+  }],
+  ['POST', /^\/apps\/apps\/(\d+)\/run_command\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
   ['GET', /^\/apps\/apps\/(\d+)\/allowed_commands\/$/, () => ({ commands: ['python manage.py migrate', 'python manage.py createsuperuser'], prefixes: ['python manage.py'] })],
   ['GET', /^\/apps\/apps\/(\d+)\/last_commit\/$/, () => ({ sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', sha_short: 'a1b2c3d', message: 'feat: nova tela de dashboard', author: 'Daniel Hinsching', date: ago(45), url: 'https://github.com/exemplo/portal-api/commit/a1b2c3d' })],
   ['GET', /^\/apps\/services\/$/, c => page(c.params?.project ? services.filter(s => String(s.project) === String(c.params.project)) : services)],

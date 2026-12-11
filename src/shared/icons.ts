@@ -26,6 +26,7 @@ import CircleStop from 'kubai-icons-vue/line/icons/circle-stop'
 import CircleX from 'kubai-icons-vue/line/icons/circle-x'
 import CloudUpload from 'kubai-icons-vue/line/icons/cloud-upload'
 import Copy from 'kubai-icons-vue/line/icons/copy'
+import Cpu from 'kubai-icons-vue/line/icons/cpu'
 import Database from 'kubai-icons-vue/line/icons/database'
 import DatabaseCheck from 'kubai-icons-vue/line/icons/database-check'
 import DatabasePlus from 'kubai-icons-vue/line/icons/database-plus'
@@ -40,6 +41,7 @@ import Globe from 'kubai-icons-vue/line/icons/globe'
 import HardHat from 'kubai-icons-vue/line/icons/hard-hat'
 import Info from 'kubai-icons-vue/line/icons/info'
 import KeyRound from 'kubai-icons-vue/line/icons/key-round'
+import Layers from 'kubai-icons-vue/line/icons/layers'
 import LayoutDashboard from 'kubai-icons-vue/line/icons/layout-dashboard'
 import Lifebuoy from 'kubai-icons-vue/line/icons/lifebuoy'
 import Link from 'kubai-icons-vue/line/icons/link'
@@ -48,6 +50,7 @@ import LogOut from 'kubai-icons-vue/line/icons/log-out'
 import MailX from 'kubai-icons-vue/line/icons/mail-x'
 import MapPin from 'kubai-icons-vue/line/icons/map-pin'
 import Menu from 'kubai-icons-vue/line/icons/menu'
+import Minus from 'kubai-icons-vue/line/icons/minus'
 import Monitor from 'kubai-icons-vue/line/icons/monitor'
 import Moon from 'kubai-icons-vue/line/icons/moon'
 import Pencil from 'kubai-icons-vue/line/icons/pencil'
@@ -67,6 +70,7 @@ import Sun from 'kubai-icons-vue/line/icons/sun'
 import Terminal from 'kubai-icons-vue/line/icons/terminal'
 import Trash from 'kubai-icons-vue/line/icons/trash'
 import TriangleAlert from 'kubai-icons-vue/line/icons/triangle-alert'
+import Undo from 'kubai-icons-vue/line/icons/undo-2'
 import Unlink from 'kubai-icons-vue/line/icons/unlink'
 import User from 'kubai-icons-vue/line/icons/user'
 import UserCheck from 'kubai-icons-vue/line/icons/user-check'
@@ -139,6 +143,10 @@ export const icons = {
   gitBranch: kubai(GitBranch),
   gitCommit: kubai(GitCommit),
   globe: kubai(Globe),
+  layers: kubai(Layers),
+  minus: kubai(Minus),
+  cpu: kubai(Cpu),
+  undo: kubai(Undo),
   hardHat: kubai(HardHat),
   info: kubai(Info),
   key: kubai(KeyRound),

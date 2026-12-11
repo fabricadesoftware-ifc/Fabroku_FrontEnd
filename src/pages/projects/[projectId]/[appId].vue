@@ -93,6 +93,7 @@
             :creating="creatingDatabase"
             :deleting-id="deletingService"
             :error="databaseError"
+            :failures="serviceFailures"
             :linking="linkingService"
             :services="appServices"
             :unlinking-id="unlinkingService"
@@ -191,7 +192,7 @@
   import { useAppCommand } from '@/modules/applications/presentation/composables/use-app-command'
   import { useAppEnvironment } from '@/modules/applications/presentation/composables/use-app-environment'
   import { useAppProcesses } from '@/modules/applications/presentation/composables/use-app-processes'
-  import { useAppServices } from '@/modules/applications/presentation/composables/use-app-services'
+  import { ServiceProvisioningFailed, useAppServices } from '@/modules/applications/presentation/composables/use-app-services'
   import { useAppTaskPolling } from '@/modules/applications/presentation/composables/use-app-task-polling'
   import { getDeployProgress } from '@/modules/logs/domain/deploy-progress'
   import { logRepository } from '@/modules/logs/infrastructure/http/log-repository'
@@ -369,6 +370,7 @@
   const unlinkingService = appServicesState.unlinkingId
   const deletingService = appServicesState.deletingId
   const databaseError = appServicesState.error
+  const serviceFailures = appServicesState.failures
   const availableServicesToLink = appServicesState.availableServices
   const linkServiceError = appServicesState.linkError
   const appProcesses = appProcessesState.processes
@@ -645,7 +647,9 @@
       toast.success(serviceType === 's3' ? 'Bucket S3 criado' : 'Banco de dados criado')
     } catch (error_) {
       console.error('Erro ao criar banco de dados:', error_)
-      toast.error(getHttpErrorMessage(error_, 'Não foi possível criar o serviço.'))
+      toast.error(error_ instanceof ServiceProvisioningFailed
+        ? 'A criação do serviço falhou. Veja o motivo no card Serviços Vinculados.'
+        : getHttpErrorMessage(error_, 'Não foi possível criar o serviço.'))
     }
   }
 

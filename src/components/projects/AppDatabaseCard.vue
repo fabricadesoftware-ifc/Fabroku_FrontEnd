@@ -75,7 +75,7 @@
       </div>
 
       <!-- Serviço sendo criado: aparece como uma linha a mais, com barra correndo -->
-      <div v-if="creating" class="service-row service-row--creating">
+      <div v-if="creating && !services.some(emCriacao)" class="service-row service-row--creating">
         <div class="service-row__info">
           <div class="service-icon">
             <v-progress-circular indeterminate size="18" width="2" />
@@ -97,11 +97,13 @@
         v-for="(service, i) in services"
         :key="service.id"
         class="service-row stagger-item"
+        :class="{ 'service-row--creating': emCriacao(service), 'service-row--failed': falhaDe(service) }"
         :style="{ '--i': i }"
       >
         <div class="service-row__info">
           <div class="service-icon" :style="corDoTipo(service.service_type)">
-            <v-icon :icon="iconeDoTipo(service.service_type)" size="20" />
+            <v-progress-circular v-if="emCriacao(service)" indeterminate size="18" width="2" />
+            <v-icon v-else :icon="iconeDoTipo(service.service_type)" size="20" />
           </div>
 
           <div style="min-width: 0;">
@@ -113,7 +115,16 @@
               </span>
             </div>
 
-            <div class="service-row__meta">
+            <div v-if="falhaDe(service)" class="service-row__falha">
+              <v-icon :icon="icons.circleAlert" size="14" />
+              <span>{{ falhaDe(service) }}</span>
+            </div>
+
+            <div v-else-if="emCriacao(service)" class="text-caption text-medium-emphasis">
+              Criando no servidor… pode fechar a página, a criação continua.
+            </div>
+
+            <div v-else class="service-row__meta">
               <code>{{ service.container_name || '-' }}</code>
 
               <template v-if="service.image">
@@ -124,10 +135,12 @@
           </div>
         </div>
 
+        <span v-if="emCriacao(service)" aria-hidden="true" class="service-row__bar" />
+
         <div class="d-flex align-center ga-1">
           <!-- Variável de conexão: clicar copia o nome -->
           <v-btn
-            v-if="service.env_key"
+            v-if="service.env_key && service.container_name"
             class="env-chip"
             :prepend-icon="copiado === service.id ? icons.check : icons.variable"
             size="small"
@@ -197,6 +210,7 @@
     unlinkingId?: number | null
     deletingId?: number | null
     showUnlink?: boolean
+    failures?: Record<number, string>
   }>()
 
   const emit = defineEmits<{
@@ -208,6 +222,15 @@
 
   const toast = useToast()
   const hasLinkedServices = computed(() => props.services.length > 0)
+
+  /** Criando no servidor: sem contêiner e com a task de criação (sobrevive a recarregar). */
+  function emCriacao (service: Service) {
+    return !service.container_name && Boolean(service.task_id) && !falhaDe(service)
+  }
+
+  function falhaDe (service: Service) {
+    return service.id ? props.failures?.[service.id] : undefined
+  }
 
   const opcoesCriar = [
     { tipo: 'postgres', titulo: 'PostgreSQL', descricao: 'Banco relacional padrão' },
@@ -369,5 +392,21 @@
     animation: none;
     width: 100%;
   }
+}
+.service-row--failed {
+  background: rgba(var(--v-theme-error), 0.06);
+  border-radius: 8px;
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+
+.service-row__falha {
+  align-items: flex-start;
+  color: rgb(var(--v-theme-error));
+  display: flex;
+  font-size: 0.75rem;
+  gap: 6px;
+  line-height: 1.4;
+  margin-top: 2px;
 }
 </style>

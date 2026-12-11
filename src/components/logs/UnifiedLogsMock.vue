@@ -518,10 +518,12 @@
   }
 
   function formatTime (timestamp?: string, fallbackMessage = ''): string {
-    const inlineTimestamp = fallbackMessage.match(/\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}/)?.[0]
+    const inlineTimestamp = fallbackMessage.match(/\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?/)?.[0]
+    // Com fuso (o Docker manda em UTC, com Z), vira hora local como os outros logs.
+    const comFuso = inlineTimestamp && /(?:Z|[+-]\d{2}:?\d{2})$/.test(inlineTimestamp) ? inlineTimestamp : undefined
 
-    if (timestamp) {
-      return new Date(timestamp).toLocaleString('pt-BR', {
+    if (timestamp || comFuso) {
+      return new Date((timestamp || comFuso)!).toLocaleString('pt-BR', {
         day: '2-digit',
         hour: '2-digit',
         minute: '2-digit',
@@ -530,7 +532,7 @@
       })
     }
 
-    if (inlineTimestamp) return inlineTimestamp.replace('T', ' ')
+    if (inlineTimestamp) return inlineTimestamp.slice(0, 19).replace('T', ' ')
     return '--:--:--'
   }
 

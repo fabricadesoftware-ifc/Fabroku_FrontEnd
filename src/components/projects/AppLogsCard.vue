@@ -175,6 +175,7 @@
 .logs-title {
   align-items: center;
   display: flex;
+  color: #c9d1d9;
   font-weight: 600;
   gap: 8px;
   padding: 12px 16px;

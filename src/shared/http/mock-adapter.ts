@@ -123,7 +123,9 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['PATCH', /^\/apps\/apps\/(\d+)\/env_vars\/$/, (_c, m) => ({ app: apps.find(a => a.id === Number(m[1])) ?? apps[0], updated_keys: [], removed_keys: [], restarted: true })],
   ['GET', /^\/apps\/apps\/(\d+)\/get_app_status\/$/, (_c, m) => {
     const app = appPorId(m[1]!)
-    if (app.status === 'DEPLOYING') {
+    // Task órfã (o bug de produção): a task nunca termina, só o app muda de status.
+    // No console: localStorage.setItem('fabroku-mock-task-orfa', '1')
+    if (app.status === 'DEPLOYING' || globalThis.localStorage?.getItem('fabroku-mock-task-orfa')) {
       return { task_id: 'task-demo', state: 'PROGRESS', current: 50, total: 100, status: 'Publicando' }
     }
     return { task_id: 'task-demo', state: app.status === 'FAILED' ? 'FAILURE' : 'SUCCESS', current: 100, total: 100, status: 'Concluído' }

@@ -26,17 +26,17 @@
 }
 
 .deploy-sweep::before {
-  animation: deploy-sweep 1200ms cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
+  animation: deploy-sweep 1400ms cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(var(--v-theme-primary), 0.26) 35%,
-    rgba(var(--v-theme-success), 0.22) 65%,
+    rgba(var(--v-theme-primary), 0.5) 35%,
+    rgba(var(--v-theme-success), 0.45) 65%,
     transparent
   );
   bottom: -20%;
   content: '';
-  filter: blur(28px);
+  filter: blur(18px);
   left: 0;
   position: absolute;
   top: -20%;
@@ -50,8 +50,19 @@
   }
 }
 
+/* Movimento reduzido: sem deslocamento, só um brilho que aparece e some na borda da tela. */
+@keyframes deploy-glow {
+  30% {
+    box-shadow: inset 0 0 120px rgba(var(--v-theme-success), 0.35);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .deploy-sweep {
+    animation: deploy-glow 1400ms ease-out;
+  }
+
+  .deploy-sweep::before {
     display: none;
   }
 }

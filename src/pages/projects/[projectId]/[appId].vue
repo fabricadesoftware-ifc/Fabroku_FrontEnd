@@ -465,7 +465,8 @@
   const IDLE_REFRESH_MS = 20_000
   const idleRefresh = setInterval(() => {
     if (document.visibilityState !== 'visible' || loading.value) return
-    if (isTransientAppStatus(appStore.currentApp?.status) || taskPolling.active.value) return
+    // Em operação o polling da task já relê o app; sem polling (app sem task_id), relê aqui.
+    if (taskPolling.active.value) return
     void appStore.fetchApp(appId).catch(() => {})
   }, IDLE_REFRESH_MS)
 

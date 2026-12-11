@@ -48,6 +48,27 @@ time {
   scale: 0.96;
 }
 
+// Hover dos botões primários. O overlay padrão do Vuetify (4%) quase não aparece.
+// Preenchido: escurece para primary-hover.
+.v-btn.bg-primary:not(.v-btn--disabled, .v-btn--loading):hover {
+  background-color: rgb(var(--v-theme-primary-hover));
+
+  > .v-btn__overlay {
+    opacity: 0;
+  }
+}
+
+// Texto, contorno e tonal: fundo tingido com a cor primária.
+.v-btn.text-primary {
+  --v-hover-opacity: 0.12;
+}
+
+// No escuro, #4357e0 sobre a superfície fica abaixo de 4,5:1; um tom mais claro passa.
+.v-theme--dark .v-btn.text-primary,
+.v-theme--dark.v-btn.text-primary {
+  color: #8b98f0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .v-btn:active {
     scale: none !important;

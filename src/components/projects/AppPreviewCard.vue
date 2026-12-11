@@ -391,9 +391,7 @@
 
   &__cover {
     align-items: center;
-    background:
-      radial-gradient(circle at 50% 30%, rgba(var(--v-theme-primary), 0.14), transparent 60%),
-      rgb(var(--v-theme-surface));
+    background: rgb(var(--v-theme-surface));
     display: flex;
     flex-direction: column;
     gap: 14px;

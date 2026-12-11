@@ -8,7 +8,7 @@
         density="compact"
         hide-details
         placeholder="Filtrar logs..."
-        prepend-inner-icon="mdi-magnify"
+        :prepend-inner-icon="icons.search"
         variant="solo-filled"
       />
 
@@ -35,6 +35,9 @@
           @click="selectedLevel = level.value"
         >
           {{ level.label }}
+          <span v-if="level.value !== 'all'" class="unified-log-panel__count" :class="`unified-log-panel__count--${level.value}`">
+            {{ contagemNivel[level.value] }}
+          </span>
         </button>
       </div>
 
@@ -75,25 +78,21 @@
         </div>
 
         <span class="unified-terminal__title">
-          {{ terminalTitle }}
+          {{ title || 'Logs' }}
+          <span v-if="isLive" class="unified-terminal__live">ao vivo</span>
+          <span v-else-if="taskId || liveAvailable" class="unified-terminal__paused">pausado</span>
         </span>
 
         <div class="unified-terminal__actions">
           <v-btn
             v-if="taskId || liveAvailable"
             density="compact"
-            icon
-            size="x-small"
+            :prepend-icon="isLive ? icons.pause : icons.play"
+            size="small"
             variant="text"
             @click="toggleLive"
           >
-            <v-icon :color="isLive ? 'error' : undefined" size="16">
-              {{ isLive ? 'mdi-stop' : 'mdi-play' }}
-            </v-icon>
-
-            <v-tooltip activator="parent" location="top">
-              {{ isLive ? 'Parar live tail' : 'Acompanhar ao vivo' }}
-            </v-tooltip>
+            {{ isLive ? 'Pausar' : 'Retomar' }}
           </v-btn>
 
           <v-btn
@@ -103,8 +102,8 @@
             variant="text"
             @click="copyVisibleLogs"
           >
-            <v-icon size="16">{{ copied ? 'mdi-check' : 'mdi-content-copy' }}</v-icon>
-            <v-tooltip activator="parent" location="top">Copiar visiveis</v-tooltip>
+            <v-icon :icon="copied ? icons.check : icons.copy" size="16" />
+            <v-tooltip activator="parent" location="top">Copiar o que está visível</v-tooltip>
           </v-btn>
 
           <v-btn
@@ -114,8 +113,8 @@
             variant="text"
             @click="downloadVisibleLogs"
           >
-            <v-icon size="16">mdi-download</v-icon>
-            <v-tooltip activator="parent" location="top">Baixar historico</v-tooltip>
+            <v-icon :icon="icons.download" size="16" />
+            <v-tooltip activator="parent" location="top">Baixar como .txt</v-tooltip>
           </v-btn>
 
           <v-btn
@@ -126,8 +125,8 @@
             variant="text"
             @click="emit('clear-output')"
           >
-            <v-icon size="16">mdi-close</v-icon>
-            <v-tooltip activator="parent" location="top">Limpar saida do comando</v-tooltip>
+            <v-icon :icon="icons.close" size="16" />
+            <v-tooltip activator="parent" location="top">Limpar saída do comando</v-tooltip>
           </v-btn>
         </div>
       </div>
@@ -136,6 +135,7 @@
         ref="terminalBody"
         class="unified-terminal__body"
         :class="{ 'unified-terminal__body--compact': loading && filteredEntries.length === 0 }"
+        @scroll="aoRolar"
       >
         <div
           v-for="entry in filteredEntries"
@@ -147,8 +147,8 @@
             { 'terminal-line--focus': entry.focus },
           ]"
         >
-          <span class="terminal-line__time">[{{ entry.time }}]</span>
-          <span class="terminal-line__level">{{ entry.level.toUpperCase() }}</span>
+          <span class="terminal-line__time" :title="entry.time">{{ hora(entry.time) }}</span>
+          <span class="terminal-line__level">{{ ROTULO_NIVEL[entry.level] ?? entry.level }}</span>
           <span class="terminal-line__source">{{ getSourceLabel(entry.source) }}</span>
           <span class="terminal-line__message">{{ entry.message }}</span>
         </div>
@@ -162,14 +162,31 @@
           <span>Carregando logs...</span>
         </div>
       </div>
+
+      <!-- Rolou para cima: para de seguir os logs novos e oferece voltar ao fim. -->
+      <Transition name="fade-transition">
+        <v-btn
+          v-if="!seguindo"
+          class="unified-terminal__to-bottom"
+          color="primary"
+          :prepend-icon="icons.toBottom"
+          rounded="pill"
+          size="small"
+          variant="flat"
+          @click="voltarAoFim"
+        >
+          {{ novosAbaixo > 0 ? `${novosAbaixo} novos` : 'Ir para o fim' }}
+        </v-btn>
+      </Transition>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import type { AppLog, LogCategory, LogLevel } from '@/modules/logs/domain/models'
-
   import { computed, nextTick, ref, watch } from 'vue'
+  import { getDeployProgress } from '@/modules/logs/domain/deploy-progress'
+  import { icons } from '@/shared/icons'
   type UnifiedLogLevel = 'info' | 'warning' | 'error' | 'success'
   type LogSource = 'app' | 'deploy' | 'command'
   type SourceFilter = 'all' | LogSource
@@ -223,7 +240,7 @@
   const search = ref('')
   const selectedSource = ref<SourceFilter>('all')
   const selectedLevel = ref<LevelFilter>('all')
-  const selectedRange = ref('Ultima 1 hora')
+  const selectedRange = ref('Última 1 hora')
   const copied = ref(false)
   const streaming = ref(false)
 
@@ -245,13 +262,20 @@
   ]
 
   const levelFilters: Array<{ label: string, value: LevelFilter }> = [
-    { label: 'All', value: 'all' },
+    { label: 'Todos', value: 'all' },
     { label: 'Info', value: 'info' },
-    { label: 'Warning', value: 'warning' },
-    { label: 'Error', value: 'error' },
+    { label: 'Avisos', value: 'warning' },
+    { label: 'Erros', value: 'error' },
   ]
 
-  const rangeOptions = ['Tudo', 'Ultima 1 hora', 'Ultimas 6 horas', 'Hoje', '7 dias']
+  const rangeOptions = ['Tudo', 'Última 1 hora', 'Últimas 6 horas', 'Hoje', '7 dias']
+
+  const ROTULO_NIVEL: Record<string, string> = { info: 'INFO', success: 'OK', warning: 'AVISO', error: 'ERRO' }
+
+  /** Só a hora na linha; a data completa fica no title (passar o mouse). */
+  function hora (time: string): string {
+    return time.match(/\d{2}:\d{2}:\d{2}/)?.[0] ?? time
+  }
 
   const taskStreamLive = computed(() => props.taskStreamActive ?? streaming.value)
   const isLive = computed(() => (props.liveAvailable ? props.liveActive : taskStreamLive.value))
@@ -276,14 +300,28 @@
     return 'O Fabroku esta acompanhando a tarefa atual e destacando os eventos mais importantes.'
   })
 
+  const DEPLOY_STEPS = [
+    { label: 'Recebido', doneAt: 1 },
+    { label: 'Git', doneAt: 10 },
+    { label: 'Build', doneAt: 90 },
+    { label: 'Release', doneAt: 95 },
+    { label: 'SSL', doneAt: 100 },
+  ]
+
+  const deployProgress = computed(() => getDeployProgress(props.logs, props.taskId))
+
   const operationSteps = computed(() => {
     if (props.status === 'DEPLOYING') {
-      return [
-        { label: 'Recebido', status: 'done' },
-        { label: 'Build', status: 'active' },
-        { label: 'Release', status: 'waiting' },
-        { label: 'Healthcheck', status: 'waiting' },
-      ]
+      // Cada etapa termina quando o deploy grava um log com progress a partir desse valor
+      // (os mesmos números do backend: 10 git, 90 release, 95 SSL, 100 fim).
+      const progresso = deployProgress.value
+      let ativaMarcada = false
+      return DEPLOY_STEPS.map(step => {
+        if (progresso >= step.doneAt) return { label: step.label, status: 'done' }
+        if (ativaMarcada) return { label: step.label, status: 'waiting' }
+        ativaMarcada = true
+        return { label: step.label, status: 'active' }
+      })
     }
 
     return [
@@ -291,12 +329,6 @@
       { label: 'Dokku', status: 'active' },
       { label: 'Status', status: 'waiting' },
     ]
-  })
-
-  const terminalTitle = computed(() => {
-    const baseTitle = props.title || 'Logs'
-    if (isLive.value) return `${baseTitle} - live`
-    return baseTitle
   })
 
   const entries = computed<UnifiedLogEntry[]>(() => {
@@ -347,13 +379,12 @@
     return normalized
   })
 
-  const filteredEntries = computed(() => {
+  const entriesSemNivel = computed(() => {
     const query = search.value.trim().toLowerCase()
     const minDate = getRangeStartDate(selectedRange.value)
 
     return entries.value.filter(entry => {
       if (selectedSource.value !== 'all' && entry.source !== selectedSource.value) return false
-      if (selectedLevel.value !== 'all' && entry.level !== selectedLevel.value) return false
       if (minDate && entry.createdAt && entry.createdAt < minDate) return false
 
       if (!query) return true
@@ -369,6 +400,10 @@
       return haystack.includes(query)
     })
   })
+
+  const filteredEntries = computed(() => entriesSemNivel.value.filter(entry =>
+    selectedLevel.value === 'all' || entry.level === selectedLevel.value,
+  ))
 
   function splitLogMessage (log: AppLog): string[] {
     if (log.level === 'DOKKU') {
@@ -457,9 +492,13 @@
     return WARNING_PATTERNS.test(message)
   }
 
+  // Data no começo da mensagem repete a coluna de hora: sai da mensagem.
+  const LEADING_TIMESTAMP = /^\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?\]?\s*/
+
   function makeTerminalText (message: string): string {
-    if (STEP_PATTERNS.test(message)) return message.trim()
-    return message.replace(/\s+/g, ' ').trim()
+    const semData = message.replace(LEADING_TIMESTAMP, '')
+    if (STEP_PATTERNS.test(semData)) return semData.trim()
+    return semData.replace(/\s+/g, ' ').trim()
   }
 
   function cleanMessage (message: string): string {
@@ -507,8 +546,8 @@
 
   function getRangeStartDate (range: string): Date | null {
     const now = Date.now()
-    if (range === 'Ultima 1 hora') return new Date(now - 60 * 60 * 1000)
-    if (range === 'Ultimas 6 horas') return new Date(now - 6 * 60 * 60 * 1000)
+    if (range === 'Última 1 hora') return new Date(now - 60 * 60 * 1000)
+    if (range === 'Últimas 6 horas') return new Date(now - 6 * 60 * 60 * 1000)
     if (range === 'Hoje') {
       const today = new Date()
       today.setHours(0, 0, 0, 0)
@@ -586,12 +625,44 @@
     terminalBody.value.scrollTop = terminalBody.value.scrollHeight
   }
 
+  // Segue o fim só enquanto o usuário está lá; rolar para cima pausa a rolagem automática.
+  const seguindo = ref(true)
+  const novosAbaixo = ref(0)
+
+  function aoRolar () {
+    const el = terminalBody.value
+    if (!el) return
+    const noFim = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+    seguindo.value = noFim
+    if (noFim) novosAbaixo.value = 0
+  }
+
+  function voltarAoFim () {
+    seguindo.value = true
+    novosAbaixo.value = 0
+    nextTick(scrollToBottom)
+  }
+
   watch(
-    () => [filteredEntries.value.length, props.output, props.running],
-    () => {
-      if (props.autoScroll) nextTick(scrollToBottom)
+    () => [filteredEntries.value.length, props.output, props.running] as const,
+    (agora, antes) => {
+      if (!props.autoScroll) return
+      if (seguindo.value) {
+        nextTick(scrollToBottom)
+      } else {
+        novosAbaixo.value += Math.max(0, agora[0] - (antes?.[0] ?? agora[0]))
+      }
     },
   )
+
+  // Contagem por nível com os outros filtros aplicados (fonte, busca, período).
+  const contagemNivel = computed(() => {
+    const c: Record<string, number> = { info: 0, warning: 0, error: 0 }
+    for (const e of entriesSemNivel.value) {
+      if (e.level in c) c[e.level]!++
+    }
+    return c
+  })
 
 </script>
 
@@ -643,6 +714,22 @@
     border-radius: 6px;
     display: flex;
     overflow: hidden;
+  }
+
+  &__count {
+    border-radius: 999px;
+    font-size: 10px;
+    margin-left: 4px;
+    opacity: 0.7;
+    padding: 0 5px;
+
+    &--warning:not(:empty) {
+      color: #f0b429;
+    }
+
+    &--error {
+      color: #ff6b6b;
+    }
   }
 
   &__filter {
@@ -700,21 +787,45 @@
   }
 
   &__deploy-step {
+    align-items: center;
     border: 1px solid rgba(var(--v-theme-primary), 0.16);
     border-radius: 999px;
     color: var(--logs-muted);
+    display: inline-flex;
     font-size: 10px;
     font-weight: 700;
+    gap: 6px;
     padding: 4px 8px;
+    transition: background-color 300ms, border-color 300ms, color 300ms;
+
+    // Ponto: vazio esperando, pulsando na etapa ativa, cheio quando termina.
+    &::before {
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      content: '';
+      height: 7px;
+      width: 7px;
+    }
 
     &--done {
+      animation: step-done 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      background: rgba(63, 185, 80, 0.1);
       border-color: rgba(63, 185, 80, 0.32);
       color: #3fb950;
+
+      &::before {
+        background: currentColor;
+      }
     }
 
     &--active {
       border-color: rgba(var(--v-theme-primary), 0.42);
-      color: #a997ff;
+      color: rgb(var(--v-theme-primary));
+
+      &::before {
+        animation: step-pulse 1100ms ease-in-out infinite;
+        background: currentColor;
+      }
     }
   }
 }
@@ -808,7 +919,7 @@
 .terminal-line {
   display: grid;
   gap: 12px;
-  grid-template-columns: 140px 54px 64px max-content;
+  grid-template-columns: 64px 44px 56px max-content;
   line-height: 1.75;
   min-width: max-content;
 
@@ -819,7 +930,7 @@
   }
 
   &__time {
-    color: #a997ff;
+    color: rgba(255, 255, 255, 0.45);
   }
 
   &__level {
@@ -837,7 +948,7 @@
   }
 
   &--info &__level {
-    color: #a997ff;
+    color: rgba(169, 151, 255, 0.7);
   }
 
   &--success &__level {
@@ -862,6 +973,26 @@
   }
 }
 
+@keyframes step-done {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes step-pulse {
+  50% {
+    box-shadow: 0 0 0 4px rgba(var(--v-theme-primary), 0.25);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unified-log-panel__deploy-step,
+  .unified-log-panel__deploy-step::before {
+    animation: none !important;
+  }
+}
+
 @media (max-width: 960px) {
   .unified-log-panel {
     &__toolbar {
@@ -878,6 +1009,68 @@
       align-items: flex-start;
       flex-direction: column;
     }
+  }
+}
+.unified-terminal {
+  position: relative;
+}
+
+.unified-terminal__live,
+.unified-terminal__paused {
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-left: 8px;
+  padding: 1px 8px 1px 18px;
+  position: relative;
+  text-transform: uppercase;
+}
+
+.unified-terminal__live {
+  background: rgba(63, 185, 80, 0.16);
+  color: #3fb950;
+}
+
+.unified-terminal__paused {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.unified-terminal__live::before,
+.unified-terminal__paused::before {
+  background: currentColor;
+  border-radius: 50%;
+  content: '';
+  height: 6px;
+  left: 8px;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+}
+
+.unified-terminal__live::before {
+  animation: live-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes live-dot {
+  50% {
+    box-shadow: 0 0 0 4px rgba(63, 185, 80, 0.25);
+  }
+}
+
+.unified-terminal__to-bottom {
+  bottom: 14px;
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unified-terminal__live::before {
+    animation: none;
   }
 }
 </style>

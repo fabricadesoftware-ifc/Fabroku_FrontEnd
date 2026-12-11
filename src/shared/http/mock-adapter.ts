@@ -4,6 +4,7 @@
  * permitindo validar as telas e a responsividade sem o backend.
  */
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios'
+import { AxiosError } from 'axios'
 
 const now = new Date().toISOString()
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
@@ -16,6 +17,7 @@ const me = {
   avatar_url: null,
   is_superuser: true,
   is_fabric: true,
+  termos_aceitos: true,
   is_active: true,
   date_joined: ago(60 * 24 * 90),
   last_login: ago(5),
@@ -57,7 +59,7 @@ const logCategories = ['DEPLOY', 'SYSTEM', 'GIT', 'CONFIG', 'DATABASE', 'DOMAIN'
 const logs = Array.from({ length: 24 }, (_, i) => ({
   id: i + 1,
   app: (i % 4) + 1,
-  task_id: 'task-demo',
+  task_id: 'task-antiga',
   message: ['Clonando repositório...', 'Build iniciado', 'Instalando dependências', 'Configurando domínio', 'Certificado SSL emitido', 'Aplicação iniciada'][i % 6],
   level: logLevels[i % logLevels.length],
   category: logCategories[i % logCategories.length],
@@ -66,9 +68,92 @@ const logs = Array.from({ length: 24 }, (_, i) => ({
   created_at: ago(60 - i * 2),
 }))
 
+// Processos do Procfile (a escala do mock muda estes números).
+const processes = [
+  { id: 1, process_name: 'web', quantity: 1, desired_quantity: 1, current_quantity: 1, last_synced_at: ago(12) },
+  { id: 2, process_name: 'worker', quantity: 2, desired_quantity: 2, current_quantity: 2, last_synced_at: ago(12) },
+]
+
 const page = <T>(results: T[]) => ({ count: results.length, next: null, previous: null, results })
 
 type Handler = (config: InternalAxiosRequestConfig, match: RegExpMatchArray) => unknown
+
+// Operações simuladas: deploy (6 s) e iniciar/parar/reiniciar (3,5 s) terminam sozinhos,
+// com progresso, como no backend. Um app já em DEPLOYING conta a partir de quando é visto.
+// Falha de deploy, no console: localStorage.setItem('fabroku-mock-deploy-falha', '1')
+const DEPLOY_MS = 6000
+const OPERACAO_MS = 3500
+const DESTINO: Record<string, string> = { DEPLOYING: 'RUNNING', STARTING: 'RUNNING', RESTARTING: 'RUNNING', STOPPING: 'STOPPED' }
+const operacoes = new Map<number, { inicio: number, fim: number }>()
+const deployInicio = new Map<string, number>()
+
+// Logs que um deploy de verdade grava (progress igual ao do backend), liberados ao longo dos 6 s.
+const ETAPAS_DEPLOY: Array<[number, string, string]> = [
+  [3, 'SYSTEM', 'Deploy recebido pelo Fabroku'],
+  [10, 'GIT', 'Sincronizando o repositório'],
+  [40, 'DEPLOY', 'Build: instalando dependências'],
+  [90, 'DEPLOY', 'Release: subindo os processos'],
+  [95, 'SSL', 'Conferindo domínio e certificado SSL'],
+  [100, 'DEPLOY', 'Deploy concluído'],
+]
+
+function logsDoDeploy (taskId: string) {
+  const inicio = deployInicio.get(taskId)
+  if (inicio === undefined) {
+    return null
+  }
+  const fracao = (Date.now() - inicio) / DEPLOY_MS
+  return ETAPAS_DEPLOY
+    .filter((_, i) => i / (ETAPAS_DEPLOY.length - 1) <= fracao)
+    .map(([progress, category, message], i) => ({
+      id: 10_000 + i, app: 0, task_id: taskId, message, level: progress === 100 ? 'SUCCESS' : 'INFO',
+      category, metadata: {}, progress, created_at: new Date(inicio + i * 1000).toISOString(),
+    }))
+}
+
+function iniciaOperacao (app: (typeof apps)[number], status: string) {
+  const agora = Date.now()
+  app.status = status
+  app.task_id = `task-${status.toLowerCase()}-${agora}`
+  operacoes.set(app.id, { inicio: agora, fim: agora + (status === 'DEPLOYING' ? DEPLOY_MS : OPERACAO_MS) })
+  if (status === 'DEPLOYING') {
+    deployInicio.set(app.task_id, agora)
+  }
+  return { status: 'accepted', message: 'Tarefa enfileirada', task_id: app.task_id }
+}
+
+function avancaOperacao (app: (typeof apps)[number]) {
+  const destino = DESTINO[app.status]
+  if (!destino) {
+    return app
+  }
+  if (!operacoes.has(app.id)) {
+    // Já estava em andamento quando a tela abriu.
+    const agora = Date.now()
+    operacoes.set(app.id, { inicio: agora, fim: agora + DEPLOY_MS })
+    if (app.task_id) {
+      deployInicio.set(app.task_id, agora)
+    }
+  }
+  if (Date.now() >= operacoes.get(app.id)!.fim) {
+    operacoes.delete(app.id)
+    const falhou = app.status === 'DEPLOYING' && globalThis.localStorage?.getItem('fabroku-mock-deploy-falha')
+    app.status = falhou ? 'FAILED' : destino
+  }
+  return app
+}
+
+function progressoDa (app: (typeof apps)[number]) {
+  const op = operacoes.get(app.id)
+  if (!op) {
+    return 100
+  }
+  return Math.round(Math.min(1, (Date.now() - op.inicio) / (op.fim - op.inicio)) * 100)
+}
+
+function appPorId (id: string) {
+  return avancaOperacao(apps.find(a => a.id === Number(id)) ?? apps[0]!)
+}
 
 const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/auth\/check\/$/, () => ({ user: me })],
@@ -93,15 +178,48 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/apps\/apps\/check_name\/$/, c => ({ available: true, name: c.params?.name })],
   ['GET', /^\/apps\/apps\/$/, c => page(c.params?.project ? apps.filter(a => a.project === c.params.project) : apps)],
   ['POST', /^\/apps\/apps\/$/, c => ({ ...apps[0], ...JSON.parse(c.data ?? '{}'), id: 99, task_id: 'task-demo', status: 'DEPLOYING' })],
-  ['GET', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
+  ['GET', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => appPorId(m[1]!)],
   ['PUT', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
   ['PATCH', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
   ['DELETE', /^\/apps\/apps\/(\d+)\/$/, () => ({ status: 'accepted', message: 'Remoção agendada', task_id: 'task-demo' })],
-  ['PATCH', /^\/apps\/apps\/(\d+)\/env_vars\/$/, (_c, m) => ({ app: apps.find(a => a.id === Number(m[1])) ?? apps[0], updated_keys: [], removed_keys: [], restarted: true })],
-  ['GET', /^\/apps\/apps\/(\d+)\/get_app_status\/$/, () => ({ task_id: 'task-demo', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' })],
-  ['POST', /^\/apps\/apps\/(\d+)\/(start|stop|restart)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
-  ['GET', /^\/apps\/apps\/(\d+)\/processes\/$/, () => ({ max_instances: 5, processes: [{ id: 1, process_name: 'web', quantity: 1, desired_quantity: 1, current_quantity: 1 }, { id: 2, process_name: 'worker', quantity: 2, desired_quantity: 2, current_quantity: 2 }] })],
-  ['POST', /^\/apps\/apps\/(\d+)\/(scale_processes|redeploy|run_command)\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
+  // Como o backend: salvar reinicia o app, e durante o reinício a alteração é recusada (409).
+  ['PATCH', /^\/apps\/apps\/(\d+)\/env_vars\/$/, (c, m) => {
+    const app = appPorId(m[1]!)
+    if (DESTINO[app.status]) {
+      return { __status: 409, error: `App está em estado ${app.status}. Aguarde a operação atual terminar.` }
+    }
+    const pedido = JSON.parse(c.data ?? '{}')
+    ;(app as unknown as { variables: Record<string, string> }).variables = pedido.variables ?? {}
+    const taskId = pedido.restart && app.status === 'RUNNING' ? iniciaOperacao(app, 'RESTARTING').task_id : null
+    return { app, updated_keys: [], removed_keys: [], restarted: taskId !== null, task_id: taskId }
+  }],
+  ['GET', /^\/apps\/apps\/(\d+)\/get_app_status\/$/, (_c, m) => {
+    const app = appPorId(m[1]!)
+    // Task órfã (o bug de produção): a task nunca termina, só o app muda de status.
+    // No console: localStorage.setItem('fabroku-mock-task-orfa', '1')
+    if (DESTINO[app.status] || globalThis.localStorage?.getItem('fabroku-mock-task-orfa')) {
+      return { task_id: app.task_id, state: 'PROGRESS', current: progressoDa(app), total: 100, status: 'Em andamento' }
+    }
+    return { task_id: app.task_id, state: app.status === 'FAILED' ? 'FAILURE' : 'SUCCESS', current: 100, total: 100, status: 'Concluído' }
+  }],
+  ['POST', /^\/apps\/apps\/(\d+)\/(start|stop|restart)\/$/, (_c, m) => {
+    const app = apps.find(a => a.id === Number(m[1])) ?? apps[0]!
+    const status = { start: 'STARTING', stop: 'STOPPING', restart: 'RESTARTING' }[m[2] as 'start' | 'stop' | 'restart']
+    return { ...iniciaOperacao(app, status), status }
+  }],
+  ['GET', /^\/apps\/apps\/(\d+)\/processes\/$/, () => ({ max_instances: 5, processes })],
+  ['POST', /^\/apps\/apps\/(\d+)\/redeploy\/$/, (_c, m) => iniciaOperacao(apps.find(a => a.id === Number(m[1])) ?? apps[0]!, 'DEPLOYING')],
+  ['POST', /^\/apps\/apps\/(\d+)\/scale_processes\/$/, c => {
+    const pedido = JSON.parse(c.data ?? '{}').processes ?? {}
+    for (const proc of processes) {
+      if (typeof pedido[proc.process_name] === 'number') {
+        proc.quantity = proc.desired_quantity = proc.current_quantity = pedido[proc.process_name]
+        proc.last_synced_at = new Date().toISOString()
+      }
+    }
+    return { status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-escala' }
+  }],
+  ['POST', /^\/apps\/apps\/(\d+)\/run_command\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
   ['GET', /^\/apps\/apps\/(\d+)\/allowed_commands\/$/, () => ({ commands: ['python manage.py migrate', 'python manage.py createsuperuser'], prefixes: ['python manage.py'] })],
   ['GET', /^\/apps\/apps\/(\d+)\/last_commit\/$/, () => ({ sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', sha_short: 'a1b2c3d', message: 'feat: nova tela de dashboard', author: 'Daniel Hinsching', date: ago(45), url: 'https://github.com/exemplo/portal-api/commit/a1b2c3d' })],
   ['GET', /^\/apps\/services\/$/, c => page(c.params?.project ? services.filter(s => String(s.project) === String(c.params.project)) : services)],
@@ -109,8 +227,10 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/apps\/services\/(\d+)\/get_service_status\/$/, () => ({ task_id: 'task-demo', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' })],
   ['POST', /^\/apps\/services\/(\d+)\/(link|unlink)\/$/, (_c, m) => services.find(s => s.id === Number(m[1])) ?? services[0]],
   ['DELETE', /^\/apps\/services\/(\d+)\/$/, () => ({})],
+  ['GET', /^\/admin-api\/notifications\/unread_count\/$/, () => ({ count: 2 })],
+  ['POST', /^\/auth\/termos\/aceitar\/$/, () => ({})],
   ['GET', /^\/logs\/$/, c => page(c.params?.app ? logs.filter(l => l.app === Number(c.params.app)) : logs)],
-  ['GET', /^\/logs\/stream\/[\w-]+\/$/, () => ({ logs: logs.slice(0, 8) })],
+  ['GET', /^\/logs\/stream\/([\w-]+)\/$/, (_c, m) => ({ logs: logsDoDeploy(m[1]!) ?? logs.slice(0, 8) })],
   ['GET', /^\/logs\/app-runtime\/$/, () => ({ lines: Array.from({ length: 30 }, (_, i) => `[${ago(30 - i)}] GET /api/health 200 ${10 + i}ms`) })],
   ['GET', /^\/logs\/(\d+)\/$/, (_c, m) => logs.find(l => l.id === Number(m[1])) ?? logs[0]],
   ['GET', /^\/git\/branches$/, () => ['main', 'develop', 'feature/nova-home']],
@@ -141,7 +261,13 @@ export const mockAdapter: AxiosAdapter = async config => {
       await new Promise(resolve => setTimeout(resolve, mockDelay()))
       // Clona, como num HTTP de verdade: devolver o objeto do mock deixaria a store
       // apontando para ele, e mudanças feitas aqui não disparariam a reatividade.
-      return { data: structuredClone(handler(config, match)), status: 200, statusText: 'OK', headers: {}, config }
+      const data = structuredClone(handler(config, match)) as { __status?: number, error?: string }
+      // Uma rota pode simular erro HTTP devolvendo { __status, error }.
+      if (data && typeof data === 'object' && data.__status) {
+        const response = { data: { error: data.error }, status: data.__status, statusText: 'Erro', headers: {}, config }
+        throw new AxiosError(data.error ?? 'Erro', 'ERR_BAD_RESPONSE', config, null, response)
+      }
+      return { data, status: 200, statusText: 'OK', headers: {}, config }
     }
   }
   console.warn('[mock] rota sem mock:', method, url)

@@ -5,5 +5,6 @@
     </v-main>
     <TermosAceite />
     <AppToast />
+    <DeployCelebration />
   </v-app>
 </template>

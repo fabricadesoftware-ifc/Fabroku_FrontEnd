@@ -1,13 +1,10 @@
 <template>
   <div class="logs-and-console">
     <div class="logs-tabs">
-      <v-tabs v-model="activeTab" density="compact">
-        <v-tab value="logs">
-          <v-icon :icon="icons.terminal" size="16" start />
-          Logs
-        </v-tab>
-
-      </v-tabs>
+      <div class="logs-title">
+        <v-icon :icon="icons.terminal" size="18" />
+        <span>Logs</span>
+      </div>
     </div>
 
     <v-tabs-window v-model="activeTab">
@@ -51,6 +48,8 @@
         type="text"
         @keydown.enter="submitCommand"
       >
+
+      <span v-if="commandInput.trim()" class="logs-console__hint">Enter para rodar</span>
     </div>
 
   </div>
@@ -173,4 +172,17 @@
   cursor: not-allowed;
 }
 
+.logs-title {
+  align-items: center;
+  display: flex;
+  font-weight: 600;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.logs-console__hint {
+  color: rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
+  font-size: 11px;
+}
 </style>

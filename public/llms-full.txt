@@ -180,6 +180,23 @@ MAPAS_DB_URL=postgres://...
 
 Remover um serviço apaga seus dados. Se o banco principal for removido, o Fabroku promove o banco mais antigo restante para `DATABASE_URL`.
 
+## Redis
+
+O Redis serve para filas, cache e tarefas em segundo plano. É o jeito de rodar Celery no Fabroku. O RabbitMQ não é oferecido: use o Redis como broker e como result backend.
+
+Para criar, use Criar serviço → Redis no app. O Fabroku cria o Redis, vincula ao app e reinicia o app.
+
+O primeiro Redis vinculado recebe `REDIS_URL`. Se o app já tem outro serviço usando `REDIS_URL`, o novo recebe um nome baseado no nome do serviço, em maiúsculas e terminando em `_URL` (caracteres inválidos viram `_`), como `CACHE_SESSOES_URL`.
+
+Exemplo para Django + Celery:
+```
+# settings.py
+CELERY_BROKER_URL = env('REDIS_URL')
+CELERY_RESULT_BACKEND = env('REDIS_URL')
+```
+
+O Celery só processa tarefas se o Procfile tiver um processo `worker`, como `worker: celery -A config worker -l info`.
+
 ## Rotinas Django
 
 Todos os comandos `fabroku run *` fazem polling do status a cada 3s por até 12 minutos antes de reportar timeout.

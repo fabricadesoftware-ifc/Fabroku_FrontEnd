@@ -6,7 +6,7 @@ Requer Node.js 18+ para a CLI · Licença MIT · Versão da CLI publicada via se
 
 ## Documentação
 
-- [Referência completa da CLI](/llms-full.txt): instalação, autenticação, `verify`, `deploy`, `apps`, `run migrate/loaddata/dumpdata/createsuperuser`, `db connect`, `webhook`, MCP para ferramentas de IA, Procfile, PostgreSQL/PostGIS, workflow completo de deploy e troubleshooting.
+- [Referência completa da CLI](/llms-full.txt): instalação, autenticação, `verify`, `deploy`, `apps`, `run migrate/loaddata/dumpdata/createsuperuser`, `db connect`, `webhook`, MCP para ferramentas de IA, Procfile, PostgreSQL/PostGIS, Redis, workflow completo de deploy e troubleshooting.
 
 ## Começando rápido
 

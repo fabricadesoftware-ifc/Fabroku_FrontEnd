@@ -70,6 +70,29 @@ const page = <T>(results: T[]) => ({ count: results.length, next: null, previous
 
 type Handler = (config: InternalAxiosRequestConfig, match: RegExpMatchArray) => unknown
 
+// Deploy simulado: um app em DEPLOYING termina 6 s depois de ser visto pela primeira vez.
+// Para simular falha, no console: localStorage.setItem('fabroku-mock-deploy-falha', '1')
+const DEPLOY_MS = 6000
+const deployAte = new Map<number, number>()
+
+function avancaDeploy (app: (typeof apps)[number]) {
+  if (app.status !== 'DEPLOYING') {
+    return app
+  }
+  const agora = Date.now()
+  const fim = deployAte.get(app.id) ?? agora + DEPLOY_MS
+  deployAte.set(app.id, fim)
+  if (agora >= fim) {
+    deployAte.delete(app.id)
+    app.status = globalThis.localStorage?.getItem('fabroku-mock-deploy-falha') ? 'FAILED' : 'RUNNING'
+  }
+  return app
+}
+
+function appPorId (id: string) {
+  return avancaDeploy(apps.find(a => a.id === Number(id)) ?? apps[0]!)
+}
+
 const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/auth\/check\/$/, () => ({ user: me })],
   ['GET', /^\/auth\/users\/me\/$/, () => me],
@@ -93,15 +116,28 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/apps\/apps\/check_name\/$/, c => ({ available: true, name: c.params?.name })],
   ['GET', /^\/apps\/apps\/$/, c => page(c.params?.project ? apps.filter(a => a.project === c.params.project) : apps)],
   ['POST', /^\/apps\/apps\/$/, c => ({ ...apps[0], ...JSON.parse(c.data ?? '{}'), id: 99, task_id: 'task-demo', status: 'DEPLOYING' })],
-  ['GET', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
+  ['GET', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => appPorId(m[1]!)],
   ['PUT', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
   ['PATCH', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
   ['DELETE', /^\/apps\/apps\/(\d+)\/$/, () => ({ status: 'accepted', message: 'Remoção agendada', task_id: 'task-demo' })],
   ['PATCH', /^\/apps\/apps\/(\d+)\/env_vars\/$/, (_c, m) => ({ app: apps.find(a => a.id === Number(m[1])) ?? apps[0], updated_keys: [], removed_keys: [], restarted: true })],
-  ['GET', /^\/apps\/apps\/(\d+)\/get_app_status\/$/, () => ({ task_id: 'task-demo', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' })],
+  ['GET', /^\/apps\/apps\/(\d+)\/get_app_status\/$/, (_c, m) => {
+    const app = appPorId(m[1]!)
+    if (app.status === 'DEPLOYING') {
+      return { task_id: 'task-demo', state: 'PROGRESS', current: 50, total: 100, status: 'Publicando' }
+    }
+    return { task_id: 'task-demo', state: app.status === 'FAILED' ? 'FAILURE' : 'SUCCESS', current: 100, total: 100, status: 'Concluído' }
+  }],
   ['POST', /^\/apps\/apps\/(\d+)\/(start|stop|restart)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
   ['GET', /^\/apps\/apps\/(\d+)\/processes\/$/, () => ({ max_instances: 5, processes: [{ id: 1, process_name: 'web', quantity: 1, desired_quantity: 1, current_quantity: 1 }, { id: 2, process_name: 'worker', quantity: 2, desired_quantity: 2, current_quantity: 2 }] })],
-  ['POST', /^\/apps\/apps\/(\d+)\/(scale_processes|redeploy|run_command)\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
+  ['POST', /^\/apps\/apps\/(\d+)\/redeploy\/$/, (_c, m) => {
+    const app = apps.find(a => a.id === Number(m[1])) ?? apps[0]!
+    app.status = 'DEPLOYING'
+    app.task_id = 'task-demo'
+    deployAte.set(app.id, Date.now() + DEPLOY_MS)
+    return { status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' }
+  }],
+  ['POST', /^\/apps\/apps\/(\d+)\/(scale_processes|run_command)\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
   ['GET', /^\/apps\/apps\/(\d+)\/allowed_commands\/$/, () => ({ commands: ['python manage.py migrate', 'python manage.py createsuperuser'], prefixes: ['python manage.py'] })],
   ['GET', /^\/apps\/apps\/(\d+)\/last_commit\/$/, () => ({ sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', sha_short: 'a1b2c3d', message: 'feat: nova tela de dashboard', author: 'Daniel Hinsching', date: ago(45), url: 'https://github.com/exemplo/portal-api/commit/a1b2c3d' })],
   ['GET', /^\/apps\/services\/$/, c => page(c.params?.project ? services.filter(s => String(s.project) === String(c.params.project)) : services)],

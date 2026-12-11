@@ -33,6 +33,7 @@ declare module 'vue' {
     AppToast: typeof import('./components/ui/AppToast.vue')['default']
     Components: typeof import('./components/index.vue')['default']
     DashboardComponent: typeof import('./components/dashboard/DashboardComponent.vue')['default']
+    DeployCelebration: typeof import('./components/ui/DeployCelebration.vue')['default']
     IconCloudDemo: typeof import('./components/demo/IconCloudDemo.vue')['default']
     InteractiveIconCloud: typeof import('./components/ui/InteractiveIconCloud.vue')['default']
     LegalPage: typeof import('./components/LegalPage.vue')['default']

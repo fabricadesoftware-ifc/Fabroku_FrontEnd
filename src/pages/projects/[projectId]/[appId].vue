@@ -15,9 +15,29 @@
     </template>
 
     <template v-if="appStore.currentApp">
-      <div class="d-flex align-center justify-space-between mb-4">
+      <div
+        class="app-header d-flex align-center justify-space-between mb-4"
+        :class="celebracao ? `app-header--${celebracao.tipo}` : ''"
+      >
         <div class="d-flex align-center">
-          <StatusIcon class="mr-3" size="32" :status="appStore.currentApp.status" />
+          <span class="app-header__status mr-3">
+            <StatusIcon
+              :class="{ 'app-header__icon--hidden': celebracao?.tipo === 'success' }"
+              size="32"
+              :status="appStore.currentApp.status"
+            />
+
+            <svg
+              v-if="celebracao?.tipo === 'success'"
+              :key="celebracao.id"
+              aria-hidden="true"
+              class="check-draw"
+              viewBox="0 0 32 32"
+            >
+              <circle class="check-draw__circle" cx="16" cy="16" r="13" />
+              <path class="check-draw__mark" d="M10 16.5l4.2 4.2L22.5 12" />
+            </svg>
+          </span>
 
           <div>
             <h1 class="text-h4">{{ appStore.currentApp.name }}</h1>
@@ -226,6 +246,7 @@
   import { useRuntimeLogStream } from '@/modules/logs/presentation/composables/use-runtime-log-stream'
   import { useTaskLogStream } from '@/modules/logs/presentation/composables/use-task-log-stream'
   import { serviceRepository } from '@/modules/services/infrastructure/http/service-repository'
+  import { useDeployCelebration } from '@/shared/composables/useDeployCelebration'
   import { useToast } from '@/shared/composables/useToast'
   import { getHttpErrorMessage } from '@/shared/errors/http-error'
   import { icons } from '@/shared/icons'
@@ -476,6 +497,28 @@
     stopLogStream()
   })
 
+  // Celebração: só quando esta tela viu o deploy em andamento e ele terminou.
+  const { atual: celebracao, celebrar } = useDeployCelebration()
+  let deployEmAndamento = false
+  watch(
+    () => appStore.currentApp?.status,
+    status => {
+      if (status === 'DEPLOYING') {
+        deployEmAndamento = true
+        return
+      }
+      if (!deployEmAndamento || isTransientAppStatus(status)) return
+      deployEmAndamento = false
+      if (status === 'RUNNING') {
+        celebrar('success')
+        toast.success('Deploy concluído: o app está no ar')
+      } else if (status === 'FAILED' || status === 'ERROR') {
+        celebrar('error')
+        toast.error('O deploy falhou. Veja os logs abaixo.')
+      }
+    },
+  )
+
   watch(
     () => appStore.currentApp?.status,
     newStatus => {
@@ -725,3 +768,99 @@
   }
 
 </script>
+
+<style scoped>
+/* Celebração do fim do deploy (ver useDeployCelebration). */
+.app-header {
+  border-radius: 16px;
+}
+
+.app-header--success {
+  animation: header-glow 1600ms ease-out;
+}
+
+.app-header--error {
+  animation: header-shake 450ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.app-header__status {
+  display: inline-grid;
+  place-items: center;
+}
+
+.app-header__status > * {
+  grid-area: 1 / 1;
+}
+
+.app-header__icon--hidden {
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms, transform 150ms;
+}
+
+.check-draw {
+  color: rgb(var(--v-theme-success));
+  fill: none;
+  height: 32px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  width: 32px;
+}
+
+.check-draw__circle {
+  animation: draw 500ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  stroke-dasharray: 82;
+  stroke-dashoffset: 82;
+}
+
+.check-draw__mark {
+  animation: draw 350ms 400ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes header-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(var(--v-theme-success), 0);
+  }
+
+  30% {
+    background: rgba(var(--v-theme-success), 0.08);
+    box-shadow: 0 0 0 6px rgba(var(--v-theme-success), 0.12);
+  }
+
+  100% {
+    box-shadow: 0 0 0 18px rgba(var(--v-theme-success), 0);
+  }
+}
+
+@keyframes header-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header--success,
+  .app-header--error,
+  .check-draw__circle,
+  .check-draw__mark {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+</style>

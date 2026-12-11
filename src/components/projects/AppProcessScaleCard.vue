@@ -9,7 +9,7 @@
       <v-btn
         :disabled="loading || saving"
         :loading="loading"
-        prepend-icon="mdi-refresh"
+        :prepend-icon="icons.restart"
         size="small"
         variant="tonal"
         @click="emit('refresh')"
@@ -44,7 +44,7 @@
         class="mb-4"
         color="warning"
         density="compact"
-        icon="mdi-alert-circle"
+        :icon="icons.circleAlert"
         variant="tonal"
       >
         Worker detectado, mas ainda não está rodando. Defina a quantidade como 1
@@ -117,7 +117,7 @@
             color="primary"
             :disabled="locked || saving || loading || !hasChanges"
             :loading="saving"
-            prepend-icon="mdi-content-save"
+            :prepend-icon="icons.save"
             @click="emitApply"
           >
             Aplicar escala
@@ -130,8 +130,9 @@
 
 <script setup lang="ts">
   import type { AppProcessScale } from '@/modules/applications/domain/models'
-
   import { computed, ref, watch } from 'vue'
+
+  import { icons } from '@/shared/icons'
 
   const props = withDefaults(defineProps<{
     processes: AppProcessScale[]

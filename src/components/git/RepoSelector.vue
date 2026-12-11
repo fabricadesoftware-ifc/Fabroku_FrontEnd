@@ -9,7 +9,7 @@
         variant="text"
         @click="loadRepos"
       >
-        <v-icon>mdi-refresh</v-icon>
+        <v-icon :icon="icons.restart" />
       </v-btn>
     </v-card-title>
 
@@ -21,7 +21,7 @@
         density="compact"
         hide-details
         label="Buscar repositório"
-        prepend-inner-icon="mdi-magnify"
+        :prepend-inner-icon="icons.search"
         variant="outlined"
       />
 
@@ -48,9 +48,7 @@
           @click="selectRepo(repo)"
         >
           <template #prepend>
-            <v-icon :color="repo.private ? 'warning' : 'success'">
-              {{ repo.private ? "mdi-lock" : "mdi-source-repository" }}
-            </v-icon>
+            <v-icon :color="repo.private ? 'warning' : 'success'" :icon="repo.private ? icons.lock : 'mdi-source-repository'" />
           </template>
 
           <v-list-item-title>{{ repo.name }}</v-list-item-title>
@@ -76,7 +74,7 @@
 
     <v-card-text v-if="selectedRepo" class="bg-surface-variant">
       <div class="d-flex align-center">
-        <v-icon class="mr-2">mdi-check-circle</v-icon>
+        <v-icon class="mr-2" :icon="icons.circleCheck" />
 
         <div>
           <div class="font-weight-medium">{{ selectedRepo.full_name }}</div>
@@ -105,6 +103,7 @@
   import { computed, onMounted, ref } from 'vue'
   import { ListRepositories } from '@/modules/git/application/use-cases/list-repositories'
   import { gitRepository } from '@/modules/git/infrastructure/http/git-repository'
+  import { icons } from '@/shared/icons'
 
   const emit = defineEmits<{
     cancel: []

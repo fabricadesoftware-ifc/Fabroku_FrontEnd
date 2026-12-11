@@ -5,10 +5,10 @@
 
     <v-card-text class="pa-5">
       <div class="d-flex justify-space-between mb-3"><span class="text-body-2 text-medium-emphasis">Repositório</span><span class="text-body-2 font-weight-medium text-truncate ml-3">{{ repo }}</span></div>
-      <div class="d-flex justify-space-between mb-3"><span class="text-body-2 text-medium-emphasis">Branch</span><span class="text-body-2 font-weight-medium"><v-icon size="x-small">mdi-source-branch</v-icon> {{ branch }}</span></div>
-      <div class="d-flex justify-space-between mb-3"><span class="text-body-2 text-medium-emphasis">Visibilidade</span><span class="text-body-2 font-weight-medium"><v-icon size="x-small">{{ visibilityIcon }}</v-icon> {{ visibility }}</span></div>
+      <div class="d-flex justify-space-between mb-3"><span class="text-body-2 text-medium-emphasis">Branch</span><span class="text-body-2 font-weight-medium"><v-icon :icon="icons.gitBranch" size="x-small" /> {{ branch }}</span></div>
+      <div class="d-flex justify-space-between mb-3"><span class="text-body-2 text-medium-emphasis">Visibilidade</span><span class="text-body-2 font-weight-medium"><v-icon :icon="visibilityIcon" size="x-small" /> {{ visibility }}</span></div>
       <div v-if="variablesCount > 0" class="d-flex justify-space-between mb-3"><span class="text-body-2 text-medium-emphasis">Variáveis</span><span class="text-body-2 font-weight-medium">{{ variablesCount }} configurada(s)</span></div>
-      <div v-if="customName" class="d-flex justify-space-between mb-3"><span class="text-body-2 text-medium-emphasis">Nome Dokku</span><span class="text-body-2 font-weight-medium"><v-icon color="amber" size="x-small">mdi-star</v-icon> {{ customName }}</span></div>
+      <div v-if="customName" class="d-flex justify-space-between mb-3"><span class="text-body-2 text-medium-emphasis">Nome Dokku</span><span class="text-body-2 font-weight-medium"><v-icon color="amber" :icon="icons.star" size="x-small" /> {{ customName }}</span></div>
       <div class="d-flex justify-space-between"><span class="text-body-2 text-medium-emphasis">Projeto</span><span class="text-body-2 font-weight-medium text-truncate ml-3">{{ project }}</span></div>
     </v-card-text>
 
@@ -30,7 +30,7 @@
         color="primary"
         :disabled="!canDeploy"
         :loading="loading"
-        prepend-icon="mdi-rocket-launch"
+        :prepend-icon="icons.deploy"
         size="large"
         @click="emit('deploy')"
       >Deploy App</v-btn>
@@ -41,11 +41,13 @@
 </template>
 
 <script setup lang="ts">
+  import type { AppIcon } from '@/shared/icons'
+  import { icons } from '@/shared/icons'
   defineProps<{
     repo: string
     branch: string
     visibility: string
-    visibilityIcon: string
+    visibilityIcon: AppIcon | string
     variablesCount: number
     customName: string
     project: string

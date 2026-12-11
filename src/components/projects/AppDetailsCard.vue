@@ -6,7 +6,7 @@
       <v-list>
         <v-list-item>
           <template #prepend>
-            <v-icon>mdi-git</v-icon>
+            <v-icon :icon="icons.gitBranch" />
           </template>
 
           <v-list-item-title>Repositório</v-list-item-title>
@@ -20,7 +20,7 @@
 
         <v-list-item v-if="app.branch">
           <template #prepend>
-            <v-icon>mdi-source-branch</v-icon>
+            <v-icon :icon="icons.gitBranch" />
           </template>
 
           <v-list-item-title>Branch</v-list-item-title>
@@ -29,7 +29,7 @@
 
         <v-list-item>
           <template #prepend>
-            <v-icon>mdi-source-commit</v-icon>
+            <v-icon :icon="icons.gitCommit" />
           </template>
 
           <v-list-item-title>Último Commit</v-list-item-title>
@@ -47,7 +47,7 @@
 
         <v-list-item v-if="app.domain">
           <template #prepend>
-            <v-icon>mdi-web</v-icon>
+            <v-icon :icon="icons.globe" />
           </template>
 
           <v-list-item-title>URL do App</v-list-item-title>
@@ -55,7 +55,7 @@
           <v-list-item-subtitle>
             <a :href="getAppUrl(app.domain)" target="_blank">
               {{ getAppUrl(app.domain) }}
-              <v-icon size="small">mdi-open-in-new</v-icon>
+              <v-icon :icon="icons.openExternal" size="small" />
             </a>
           </v-list-item-subtitle>
         </v-list-item>
@@ -71,7 +71,7 @@
 
         <v-list-item>
           <template #prepend>
-            <v-icon>mdi-calendar</v-icon>
+            <v-icon :icon="icons.calendar" />
           </template>
 
           <v-list-item-title>Criado em</v-list-item-title>
@@ -99,10 +99,10 @@
 
 <script setup lang="ts">
   import type { App } from '@/modules/applications/domain/models'
-
   import { onMounted, ref } from 'vue'
 
   import { appRepository } from '@/modules/applications/infrastructure/http/app-repository'
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     app: App

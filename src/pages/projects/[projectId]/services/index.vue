@@ -1,29 +1,34 @@
 <template>
   <v-container class="px-10 py-2" fluid>
-    <v-btn class="mb-4" prepend-icon="mdi-arrow-left" variant="text" @click="router.push(`/projects/${projectId}`)">
+    <v-btn class="mb-4" :prepend-icon="icons.back" variant="text" @click="router.push(`/projects/${projectId}`)">
       Voltar para Projeto
     </v-btn>
 
-    <v-progress-linear v-if="loading || projectStore.loading" indeterminate />
+    <template v-if="(loading || projectStore.loading) && !projectStore.currentProject">
+      <v-skeleton-loader class="mb-6 bg-transparent" max-width="520" type="heading, text" />
+      <SkeletonCards :count="3" md="6" />
+    </template>
 
     <template v-if="projectStore.currentProject">
-      <h1 class="text-h4 mb-4"><v-icon class="mr-2">mdi-database</v-icon>Serviços do Projeto</h1>
+      <h1 class="text-h4 mb-4"><v-icon class="mr-2" :icon="icons.database" />Serviços do Projeto</h1>
       <p class="text-body-2 text-medium-emphasis mb-6">Gerencie bancos de dados e outros serviços. Crie serviços standalone e vincule-os aos apps quando precisar.</p>
 
       <div class="d-flex justify-space-between align-center mb-4">
         <h2 class="text-h5">Serviços</h2>
-        <v-btn color="primary" prepend-icon="mdi-plus" :to="`/projects/${projectId}/services/new`">Novo Serviço</v-btn>
+        <v-btn color="primary" :prepend-icon="icons.add" :to="`/projects/${projectId}/services/new`">Novo Serviço</v-btn>
       </div>
 
-      <v-progress-linear v-if="servicesLoading" indeterminate />
+      <SkeletonCards v-if="servicesLoading" md="6" type="heading, text, chip, actions" />
 
       <v-row v-else>
         <v-col
-          v-for="service in services"
+          v-for="(service, i) in services"
           :key="service.id"
+          class="stagger-item"
           cols="12"
           lg="4"
           md="6"
+          :style="{ '--i': i }"
         >
           <ServiceCard
             :deleting="deletingId === service.id"
@@ -61,15 +66,14 @@
 <script setup lang="ts">
   import type { App } from '@/modules/applications/domain/models'
   import type { Service } from '@/modules/services/domain/models'
-
   import { computed, onMounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-
   import ServiceCard from '@/components/projects/ServiceCard.vue'
   import ServiceLinkDialog from '@/components/projects/ServiceLinkDialog.vue'
   import { appRepository } from '@/modules/applications'
   import { serviceRepository } from '@/modules/services'
   import { useProjectServices } from '@/modules/services/presentation/composables/use-project-services'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useProjectStore } from '@/stores'
 
   const route = useRoute()

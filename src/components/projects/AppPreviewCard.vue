@@ -2,7 +2,7 @@
   <v-card v-if="app.domain" class="mb-4">
     <v-card-title class="d-flex justify-space-between align-center">
       <span>
-        <v-icon class="mr-2">mdi-web</v-icon>
+        <v-icon class="mr-2" :icon="icons.globe" />
         Preview da Aplicação
       </span>
     </v-card-title>
@@ -17,9 +17,7 @@
           </div>
 
           <div class="app-preview__url">
-            <v-icon :color="isRunning ? 'success' : 'grey'" size="14">
-              {{ isRunning ? 'mdi-lock' : 'mdi-web-off' }}
-            </v-icon>
+            <v-icon :color="isRunning ? 'success' : 'grey'" :icon="isRunning ? icons.lock : 'mdi-web-off'" size="14" />
 
             <span>{{ app.domain }}</span>
           </div>
@@ -33,7 +31,7 @@
               variant="text"
               @click="reloadPreview"
             >
-              <v-icon color="grey-lighten-1" size="14">mdi-refresh</v-icon>
+              <v-icon class="text-medium-emphasis" :icon="icons.restart" size="14" />
 
               <v-tooltip activator="parent" location="top">
                 Recarregar preview
@@ -47,9 +45,7 @@
               variant="text"
               @click="copyUrl"
             >
-              <v-icon color="grey-lighten-1" size="14">
-                {{ copied ? 'mdi-check' : 'mdi-content-copy' }}
-              </v-icon>
+              <v-icon class="text-medium-emphasis" :icon="copied ? icons.check : icons.copy" size="14" />
 
               <v-tooltip activator="parent" location="top">
                 {{ copied ? 'Copiado!' : 'Copiar URL' }}
@@ -65,7 +61,7 @@
               target="_blank"
               variant="text"
             >
-              <v-icon color="grey-lighten-1" size="14">mdi-open-in-new</v-icon>
+              <v-icon class="text-medium-emphasis" :icon="icons.openExternal" size="14" />
 
               <v-tooltip activator="parent" location="top">
                 Abrir em nova aba
@@ -116,8 +112,9 @@
 
 <script setup lang="ts">
   import type { App } from '@/modules/applications/domain/models'
-
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     app: App

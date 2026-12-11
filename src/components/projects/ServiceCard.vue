@@ -1,7 +1,7 @@
 <template>
   <v-card class="h-100" variant="outlined">
     <v-card-title class="d-flex align-center">
-      <v-icon class="mr-2" color="primary">{{ service.service_type === 's3' ? 'mdi-bucket-outline' : 'mdi-database' }}</v-icon>
+      <v-icon class="mr-2" color="primary" :icon="service.service_type === 's3' ? 'mdi-bucket-outline' : icons.database" />
       {{ service.name }}
     </v-card-title>
 
@@ -52,6 +52,7 @@
 
 <script setup lang="ts">
   import type { Service, ServiceType } from '@/modules/services/domain/models'
+  import { icons } from '@/shared/icons'
 
   defineProps<{ service: Service, ready: boolean, deleting: boolean }>()
   const emit = defineEmits<{ link: [], delete: [], unlink: [] }>()

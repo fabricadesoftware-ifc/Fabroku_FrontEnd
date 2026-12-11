@@ -15,7 +15,7 @@
           Deploy keys desabilitadas no GitHub
         </h1>
 
-        <p class="mb-4 text-grey-darken-1">
+        <p class="mb-4 text-medium-emphasis">
           O deploy automático não pôde ser realizado porque as
           <b>deploy keys</b> estão desabilitadas neste repositório ou organização.<br>
           Para continuar, ative as deploy keys nas configurações do repositório ou da organização no GitHub.
@@ -28,7 +28,7 @@
         class="mb-3"
         color="primary"
         :href="helpUrl"
-        prepend-icon="mdi-open-in-new"
+        :prepend-icon="icons.openExternal"
         target="_blank"
       >
         Ver documentação do GitHub
@@ -47,6 +47,7 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useRoute } from 'vue-router'
+  import { icons } from '@/shared/icons'
 
   const route = useRoute()
   const helpUrl = computed(

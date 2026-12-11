@@ -9,7 +9,7 @@
       hide-details
       :model-value="search"
       placeholder="Buscar por nome ou email..."
-      prepend-inner-icon="mdi-magnify"
+      :prepend-inner-icon="icons.search"
       variant="outlined"
       @update:model-value="emit('update:search', $event)"
     />
@@ -36,11 +36,11 @@
 
           <td class="text-center">
             <v-chip v-if="user.is_superuser" color="warning" size="small" variant="tonal">
-              <v-icon size="14" start>mdi-shield-crown</v-icon>Admin
+              <v-icon :icon="icons.admin" size="14" start />Admin
             </v-chip>
 
             <v-chip v-else-if="user.is_fabric" color="info" size="small" variant="tonal">
-              <v-icon size="14" start>mdi-account-hard-hat</v-icon>{{ privilegedRoleLabel }}
+              <v-icon :icon="icons.hardHat" size="14" start />{{ privilegedRoleLabel }}
             </v-chip>
 
             <span v-else class="text-grey text-caption">{{ regularRoleLabel }}</span>
@@ -74,7 +74,7 @@
                 variant="tonal"
                 @click="emit('toggle-admin', user)"
               >
-                <v-icon start>{{ user.is_superuser ? 'mdi-shield-off-outline' : 'mdi-shield-crown-outline' }}</v-icon>
+                <v-icon :icon="user.is_superuser ? icons.shieldOff : icons.admin" start />
                 {{ user.is_superuser ? 'Remover admin' : 'Tornar admin' }}
               </v-btn>
 
@@ -86,7 +86,7 @@
                 variant="tonal"
                 @click="emit('toggle-fabric', user)"
               >
-                <v-icon start>{{ user.is_fabric ? 'mdi-account-hard-hat-outline' : 'mdi-account-hard-hat' }}</v-icon>
+                <v-icon :icon="user.is_fabric ? icons.hardHat : icons.hardHat" start />
                 {{ user.is_fabric ? `Remover de ${privilegedRoleLabel}` : `Tornar ${privilegedRoleLabel}` }}
                 <v-tooltip v-if="user.is_superuser" activator="parent" location="top">Administradores já têm todas as permissões</v-tooltip>
               </v-btn>
@@ -98,7 +98,7 @@
                 variant="text"
                 @click="emit('edit-quota', user)"
               >
-                <v-icon size="18">mdi-tune</v-icon>
+                <v-icon :icon="icons.sliders" size="18" />
                 <v-tooltip activator="parent" location="top">Ajustar limites</v-tooltip>
               </v-btn>
 
@@ -110,7 +110,7 @@
                 variant="tonal"
                 @click="emit('toggle-active', user)"
               >
-                <v-icon start>{{ user.is_active ? 'mdi-account-off' : 'mdi-account-check' }}</v-icon>
+                <v-icon :icon="user.is_active ? icons.userX : icons.userCheck" start />
                 {{ user.is_active ? 'Desabilitar' : 'Habilitar' }}
               </v-btn>
 
@@ -140,8 +140,8 @@
   import type { AdminUser } from '@/modules/administration/domain/models'
   import { computed } from 'vue'
   import { useRouter } from 'vue-router'
-
   import UserAvatar from '@/components/ui/UserAvatar.vue'
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     currentUserId?: number

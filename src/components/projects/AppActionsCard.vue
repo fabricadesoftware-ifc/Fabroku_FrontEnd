@@ -22,7 +22,7 @@
         class="mb-2"
         color="success"
         :loading="starting"
-        prepend-icon="mdi-play"
+        :prepend-icon="icons.play"
         @click="emit('start')"
       >
         Iniciar
@@ -35,7 +35,7 @@
         color="warning"
         :disabled="status === 'DELETING' || status === 'STARTING' || status === 'STOPPING' || status === 'RESTARTING'"
         :loading="stopping"
-        :prepend-icon="status === 'DEPLOYING' ? 'mdi-close-circle-outline' : 'mdi-stop'"
+        :prepend-icon="status === 'DEPLOYING' ? icons.circleX : icons.stop"
         @click="emit('stop')"
       >
         {{ status === 'DEPLOYING' ? 'Cancelar deploy' : 'Parar' }}
@@ -47,7 +47,7 @@
         color="info"
         :disabled="status !== 'RUNNING'"
         :loading="restarting"
-        prepend-icon="mdi-restart"
+        :prepend-icon="icons.restart"
         @click="emit('restart')"
       >
         Reiniciar
@@ -59,7 +59,7 @@
         color="deep-purple"
         :disabled="isTransientAppStatus(status)"
         :loading="redeploying"
-        prepend-icon="mdi-cloud-upload"
+        :prepend-icon="icons.cloudUpload"
         @click="emit('redeploy')"
       >
         Redeploy
@@ -71,7 +71,7 @@
         block
         class="mb-2"
         color="warning"
-        prepend-icon="mdi-lifebuoy"
+        :prepend-icon="icons.lifebuoy"
         variant="tonal"
         @click="emit('diagnose')"
       >
@@ -85,7 +85,7 @@
         block
         color="error"
         :disabled="status === 'DELETING'"
-        prepend-icon="mdi-delete"
+        :prepend-icon="icons.delete"
         variant="outlined"
         @click="confirmDelete = true"
       >
@@ -103,7 +103,7 @@
         block
         color="primary"
         :href="getAppUrl(domain)"
-        prepend-icon="mdi-open-in-new"
+        :prepend-icon="icons.openExternal"
         target="_blank"
         variant="flat"
       >
@@ -116,7 +116,7 @@
   <v-dialog v-model="confirmDelete" max-width="400" persistent>
     <v-card>
       <v-card-title class="text-error">
-        <v-icon class="mr-2">mdi-alert</v-icon>
+        <v-icon class="mr-2" :icon="icons.triangleAlert" />
         Confirmar Exclusão
       </v-card-title>
 
@@ -158,8 +158,8 @@
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
-
   import { isTransientAppStatus } from '@/modules/applications/domain/models'
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     status?: string

@@ -1,7 +1,7 @@
 <template>
   <v-dialog max-width="450" :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
     <v-card>
-      <v-card-title class="d-flex align-center"><v-icon class="mr-2" color="error">mdi-alert</v-icon>Apagar Projeto</v-card-title>
+      <v-card-title class="d-flex align-center"><v-icon class="mr-2" color="error" :icon="icons.triangleAlert" />Apagar Projeto</v-card-title>
 
       <v-card-text>
         <p>Tem certeza que deseja apagar o projeto <strong>{{ project?.name }}</strong>?</p>
@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
   import type { Project } from '@/modules/projects/domain/models'
+  import { icons } from '@/shared/icons'
 
   defineProps<{
     loading: boolean

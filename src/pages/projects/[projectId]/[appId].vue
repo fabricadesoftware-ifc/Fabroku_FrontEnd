@@ -2,25 +2,22 @@
   <v-container class="px-10 py-2" fluid>
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push(`/projects/${projectId}`)"
     >
       Voltar para Projeto
     </v-btn>
 
-    <v-progress-linear v-if="loading" indeterminate />
+    <template v-if="loading && !appStore.currentApp">
+      <v-skeleton-loader class="mb-6 bg-transparent" max-width="520" type="heading, text" />
+      <SkeletonCards :count="4" md="6" type="heading, paragraph, actions" />
+    </template>
 
     <template v-if="appStore.currentApp">
       <div class="d-flex align-center justify-space-between mb-4">
         <div class="d-flex align-center">
-          <v-icon
-            class="mr-3"
-            :color="getStatusColor(appStore.currentApp.status)"
-            size="32"
-          >
-            {{ getStatusIcon(appStore.currentApp.status) }}
-          </v-icon>
+          <StatusIcon class="mr-3" size="32" :status="appStore.currentApp.status" />
 
           <div>
             <h1 class="text-h4">{{ appStore.currentApp.name }}</h1>
@@ -38,7 +35,7 @@
         <v-btn
           color="primary"
           :loading="refreshing"
-          prepend-icon="mdi-refresh"
+          :prepend-icon="icons.restart"
           variant="tonal"
           @click="refreshStatus"
         >
@@ -203,23 +200,12 @@
         />
       </v-col>
     </v-row>
-
-    <v-snackbar
-      color="error"
-      location="bottom right"
-      :model-value="Boolean(actionError)"
-      timeout="6000"
-      @update:model-value="value => { if (!value) actionError = '' }"
-    >
-      {{ actionError }}
-    </v-snackbar>
   </v-container>
 </template>
 
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-
   import AppActionsCard from '@/components/projects/AppActionsCard.vue'
   import AppDatabaseCard from '@/components/projects/AppDatabaseCard.vue'
   import AppDetailsCard from '@/components/projects/AppDetailsCard.vue'
@@ -240,9 +226,11 @@
   import { useRuntimeLogStream } from '@/modules/logs/presentation/composables/use-runtime-log-stream'
   import { useTaskLogStream } from '@/modules/logs/presentation/composables/use-task-log-stream'
   import { serviceRepository } from '@/modules/services/infrastructure/http/service-repository'
+  import { useToast } from '@/shared/composables/useToast'
   import { getHttpErrorMessage } from '@/shared/errors/http-error'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useAuthStore, useLogStore } from '@/stores'
-  import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
+  import { formatStatus, getStatusColor } from '@/utils/status'
   async function diagnoseAppError () {
     if (!appStore.currentApp?.id) return
     try {
@@ -541,39 +529,60 @@
 
   // --- Variáveis de Ambiente ---
   async function handleAddEnvVar (envVar: { key: string, value: string }) {
-    await environment.add(envVar)
+    try {
+      await environment.add(envVar)
+      toast.success(`Variável ${envVar.key} adicionada`)
+    } catch (error_) {
+      reportActionError(error_, 'Não foi possível adicionar a variável.')
+    }
   }
 
   async function handleAddMultipleEnvVars (
     envVars: Array<{ key: string, value: string }>,
   ) {
-    await environment.addMultiple(envVars)
+    try {
+      await environment.addMultiple(envVars)
+      toast.success(envVars.length === 1 ? '1 variável importada' : `${envVars.length} variáveis importadas`)
+    } catch (error_) {
+      reportActionError(error_, 'Não foi possível importar as variáveis.')
+    }
   }
 
   async function handleUpdateEnvVar (
     oldKey: string,
     envVar: { key: string, value: string },
   ) {
-    await environment.update(oldKey, envVar)
+    try {
+      await environment.update(oldKey, envVar)
+      toast.success(`Variável ${envVar.key} salva`)
+    } catch (error_) {
+      reportActionError(error_, 'Não foi possível salvar a variável.')
+    }
   }
 
   async function removeEnvVar (key: string) {
-    await environment.remove(key)
+    try {
+      await environment.remove(key)
+      toast.success(`Variável ${key} removida`)
+    } catch (error_) {
+      reportActionError(error_, 'Não foi possível remover a variável.')
+    }
   }
 
   // --- Controle do App ---
   // Antes os erros das acoes (409 de operacao em andamento, 400, 502) so iam para o console:
   // o usuario clicava e nada acontecia.
-  const actionError = ref('')
+  const toast = useToast()
 
   function reportActionError (error_: unknown, fallback: string) {
     console.error(fallback, error_)
-    actionError.value = getHttpErrorMessage(error_, fallback)
+    toast.error(getHttpErrorMessage(error_, fallback))
   }
 
   async function handleDeleteApp () {
     try {
       await appActions.remove()
+      toast.info('Excluindo o app...')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     // Não navega imediatamente — deixa o usuário acompanhar o progresso nos logs
@@ -586,6 +595,7 @@
   async function handleStartApp () {
     try {
       await appActions.start()
+      toast.info('Iniciando o app...')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     } catch (error_) {
@@ -596,6 +606,7 @@
   async function handleStopApp () {
     try {
       await appActions.stop()
+      toast.info('Parando o app...')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     } catch (error_) {
@@ -606,6 +617,7 @@
   async function handleRestartApp () {
     try {
       await appActions.restart()
+      toast.info('Reiniciando o app...')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     } catch (error_) {
@@ -616,6 +628,7 @@
   async function handleRedeployApp () {
     try {
       await appActions.redeploy()
+      toast.info('Redeploy iniciado')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     } catch (error_) {
@@ -641,7 +654,14 @@
   }
 
   async function handleScaleProcesses (processes: Record<string, number>) {
-    await appProcessesState.scale(processes)
+    try {
+      await appProcessesState.scale(processes)
+      if (!processScaleError.value) {
+        toast.success('Escala aplicada')
+      }
+    } catch {
+      // O erro já aparece no card de processos (processScaleError).
+    }
   }
 
   async function fetchServices () {
@@ -654,8 +674,10 @@
   async function handleCreateDatabase (serviceType: 'postgres' | 'postgis' | 's3') {
     try {
       await appServicesState.createDatabase(serviceType)
+      toast.success(serviceType === 's3' ? 'Bucket S3 criado' : 'Banco de dados criado')
     } catch (error_) {
       console.error('Erro ao criar banco de dados:', error_)
+      toast.error(getHttpErrorMessage(error_, 'Não foi possível criar o serviço.'))
     }
   }
 
@@ -675,24 +697,30 @@
       await appServicesState.link(selectedServiceToLink.value)
       linkServiceDialog.value = false
       selectedServiceToLink.value = null
+      toast.success('Serviço vinculado')
     } catch (error_) {
       console.error('Erro ao vincular serviço:', error_)
+      toast.error(getHttpErrorMessage(error_, 'Não foi possível vincular o serviço.'))
     }
   }
 
   async function handleUnlinkService (serviceId: number) {
     try {
       await appServicesState.unlink(serviceId)
+      toast.success('Serviço desvinculado')
     } catch (error_) {
       console.error('Erro ao desvincular serviço:', error_)
+      toast.error(getHttpErrorMessage(error_, 'Não foi possível desvincular o serviço.'))
     }
   }
 
   async function handleDeleteService (serviceId: number) {
     try {
       await appServicesState.remove(serviceId)
+      toast.success('Serviço excluído')
     } catch (error_) {
       console.error('Erro ao deletar serviço:', error_)
+      toast.error(getHttpErrorMessage(error_, 'Não foi possível excluir o serviço.'))
     }
   }
 

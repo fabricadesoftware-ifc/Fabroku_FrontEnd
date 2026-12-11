@@ -4,8 +4,10 @@ meta:
 </route>
 
 <script setup lang="ts">
+  import type { AppIcon } from '@/shared/icons'
   import { onMounted, ref } from 'vue'
   import { useRouter } from 'vue-router'
+  import { icons } from '@/shared/icons'
   import { useAuthStore } from '@/stores'
 
   const router = useRouter()
@@ -28,15 +30,15 @@ meta:
     return errorMessages[errorCode] || 'Erro desconhecido na autenticação.'
   }
 
-  function getErrorIcon (code: string | null): string {
-    const icons: Record<string, string> = {
-      user_disabled: 'mdi-account-lock',
-      invalid_email: 'mdi-email-off',
+  function getErrorIcon (code: string | null): AppIcon | string {
+    const mapa: Record<string, AppIcon | string> = {
+      user_disabled: icons.userLock,
+      invalid_email: icons.mailX,
       auth_failed: 'mdi-key-remove',
       user_info_failed: 'mdi-account-alert',
       email_failed: 'mdi-email-alert',
     }
-    return icons[code || ''] || 'mdi-alert-circle'
+    return mapa[code || ''] || icons.circleAlert
   }
 
   function getErrorColor (code: string | null): string {
@@ -85,9 +87,7 @@ meta:
       </div>
 
       <div v-else-if="error" class="callback-state">
-        <v-icon :color="getErrorColor(errorCode)" size="64">{{
-          getErrorIcon(errorCode)
-        }}</v-icon>
+        <v-icon :color="getErrorColor(errorCode)" :icon="getErrorIcon(errorCode)" size="64" />
 
         <h2 v-if="errorCode === 'user_disabled'" class="text-h6 text-warning">
           Conta Desabilitada

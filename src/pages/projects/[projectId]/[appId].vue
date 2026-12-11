@@ -20,10 +20,17 @@
         :class="celebracao ? `app-header--${celebracao.tipo}` : ''"
       >
         <div class="d-flex align-center">
-          <span class="app-header__status mr-3">
+          <!-- Ícone numa caixa com a cor do status; em operação, um anel gira em volta. -->
+          <span
+            class="app-header__status mr-4"
+            :class="[
+              `text-${getStatusColor(appStore.currentApp.status)}`,
+              { 'app-header__status--busy': isTransientAppStatus(appStore.currentApp.status) },
+            ]"
+          >
             <StatusIcon
               :class="{ 'app-header__icon--hidden': celebracao?.tipo === 'success' }"
-              size="32"
+              size="28"
               :status="appStore.currentApp.status"
             />
 
@@ -40,7 +47,7 @@
           </span>
 
           <div>
-            <h1 class="text-h4">{{ appStore.currentApp.name }}</h1>
+            <h1 class="text-h4 app-header__name">{{ appStore.currentApp.name }}</h1>
 
             <v-chip
               class="mt-1"
@@ -747,12 +754,47 @@
 }
 
 .app-header__status {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 50%;
   display: inline-grid;
+  flex-shrink: 0;
+  height: 56px;
   place-items: center;
+  position: relative;
+  width: 56px;
 }
 
 .app-header__status > * {
   grid-area: 1 / 1;
+}
+
+/* Operação em andamento: anel girando, sempre em movimento (o pulso sozinho parecia travado). */
+.app-header__status--busy::after {
+  animation: status-ring 1s linear infinite;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  border-top-color: currentColor;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+@keyframes status-ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.app-header__name {
+  line-height: 1.15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header__status--busy::after {
+    animation: none;
+    border-color: currentColor;
+    opacity: 0.4;
+  }
 }
 
 .app-header__icon--hidden {
@@ -764,12 +806,12 @@
 .check-draw {
   color: rgb(var(--v-theme-success));
   fill: none;
-  height: 32px;
+  height: 28px;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2.5;
-  width: 32px;
+  width: 28px;
 }
 
 .check-draw__circle {

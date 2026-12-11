@@ -166,6 +166,7 @@
           <AppActionsCard
             :app-name="appStore.currentApp.name"
             :deleting="deleting"
+            :deploy-progress="deployProgress"
             :domain="appStore.currentApp.domain"
             :redeploying="redeploying"
             :restarting="restarting"
@@ -242,6 +243,7 @@
   import { useAppProcesses } from '@/modules/applications/presentation/composables/use-app-processes'
   import { useAppServices } from '@/modules/applications/presentation/composables/use-app-services'
   import { useAppTaskPolling } from '@/modules/applications/presentation/composables/use-app-task-polling'
+  import { getDeployProgress } from '@/modules/logs/domain/deploy-progress'
   import { logRepository } from '@/modules/logs/infrastructure/http/log-repository'
   import { useRuntimeLogStream } from '@/modules/logs/presentation/composables/use-runtime-log-stream'
   import { useTaskLogStream } from '@/modules/logs/presentation/composables/use-task-log-stream'
@@ -305,6 +307,7 @@
     onLogs: logs => logStore.appendLogs(logs),
   })
   const taskLogStreamActive = taskLogStream.active
+  const deployProgress = computed(() => getDeployProgress(displayLogs.value, deployTaskId.value))
 
   // Logs runtime (quando app está RUNNING)
   const isRunning = computed(() => appStore.currentApp?.status === 'RUNNING')

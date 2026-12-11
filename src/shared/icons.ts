@@ -74,6 +74,8 @@ import UserLock from 'kubai-icons-vue/line/icons/user-lock'
 import UserX from 'kubai-icons-vue/line/icons/user-x'
 import Users from 'kubai-icons-vue/line/icons/users'
 import Variable from 'kubai-icons-vue/line/icons/variable'
+import Volume2 from 'kubai-icons-vue/line/icons/volume-2'
+import VolumeX from 'kubai-icons-vue/line/icons/volume-x'
 import X from 'kubai-icons-vue/line/icons/x'
 import { h, markRaw } from 'vue'
 
@@ -105,6 +107,8 @@ export const icons = {
   sun: kubai(Sun),
   moon: kubai(Moon),
   monitor: kubai(Monitor),
+  soundOn: kubai(Volume2),
+  soundOff: kubai(VolumeX),
   check: kubai(Check),
 
   // Ações principais.

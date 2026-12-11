@@ -168,8 +168,9 @@
 
 <script setup lang="ts">
   import type { AppLog, LogCategory, LogLevel } from '@/modules/logs/domain/models'
-
   import { computed, nextTick, ref, watch } from 'vue'
+
+  import { getDeployProgress } from '@/modules/logs/domain/deploy-progress'
   type UnifiedLogLevel = 'info' | 'warning' | 'error' | 'success'
   type LogSource = 'app' | 'deploy' | 'command'
   type SourceFilter = 'all' | LogSource
@@ -276,14 +277,28 @@
     return 'O Fabroku esta acompanhando a tarefa atual e destacando os eventos mais importantes.'
   })
 
+  const DEPLOY_STEPS = [
+    { label: 'Recebido', doneAt: 1 },
+    { label: 'Git', doneAt: 10 },
+    { label: 'Build', doneAt: 90 },
+    { label: 'Release', doneAt: 95 },
+    { label: 'SSL', doneAt: 100 },
+  ]
+
+  const deployProgress = computed(() => getDeployProgress(props.logs, props.taskId))
+
   const operationSteps = computed(() => {
     if (props.status === 'DEPLOYING') {
-      return [
-        { label: 'Recebido', status: 'done' },
-        { label: 'Build', status: 'active' },
-        { label: 'Release', status: 'waiting' },
-        { label: 'Healthcheck', status: 'waiting' },
-      ]
+      // Cada etapa termina quando o deploy grava um log com progress a partir desse valor
+      // (os mesmos números do backend: 10 git, 90 release, 95 SSL, 100 fim).
+      const progresso = deployProgress.value
+      let ativaMarcada = false
+      return DEPLOY_STEPS.map(step => {
+        if (progresso >= step.doneAt) return { label: step.label, status: 'done' }
+        if (ativaMarcada) return { label: step.label, status: 'waiting' }
+        ativaMarcada = true
+        return { label: step.label, status: 'active' }
+      })
     }
 
     return [
@@ -700,21 +715,45 @@
   }
 
   &__deploy-step {
+    align-items: center;
     border: 1px solid rgba(var(--v-theme-primary), 0.16);
     border-radius: 999px;
     color: var(--logs-muted);
+    display: inline-flex;
     font-size: 10px;
     font-weight: 700;
+    gap: 6px;
     padding: 4px 8px;
+    transition: background-color 300ms, border-color 300ms, color 300ms;
+
+    // Ponto: vazio esperando, pulsando na etapa ativa, cheio quando termina.
+    &::before {
+      border: 1.5px solid currentColor;
+      border-radius: 50%;
+      content: '';
+      height: 7px;
+      width: 7px;
+    }
 
     &--done {
+      animation: step-done 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      background: rgba(63, 185, 80, 0.1);
       border-color: rgba(63, 185, 80, 0.32);
       color: #3fb950;
+
+      &::before {
+        background: currentColor;
+      }
     }
 
     &--active {
       border-color: rgba(var(--v-theme-primary), 0.42);
-      color: #a997ff;
+      color: rgb(var(--v-theme-primary));
+
+      &::before {
+        animation: step-pulse 1100ms ease-in-out infinite;
+        background: currentColor;
+      }
     }
   }
 }
@@ -859,6 +898,26 @@
 
   &--command &__source {
     color: #d6ccff;
+  }
+}
+
+@keyframes step-done {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes step-pulse {
+  50% {
+    box-shadow: 0 0 0 4px rgba(var(--v-theme-primary), 0.25);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unified-log-panel__deploy-step,
+  .unified-log-panel__deploy-step::before {
+    animation: none !important;
   }
 }
 

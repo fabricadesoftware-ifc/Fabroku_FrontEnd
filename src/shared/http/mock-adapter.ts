@@ -57,7 +57,7 @@ const logCategories = ['DEPLOY', 'SYSTEM', 'GIT', 'CONFIG', 'DATABASE', 'DOMAIN'
 const logs = Array.from({ length: 24 }, (_, i) => ({
   id: i + 1,
   app: (i % 4) + 1,
-  task_id: 'task-demo',
+  task_id: 'task-antiga',
   message: ['Clonando repositório...', 'Build iniciado', 'Instalando dependências', 'Configurando domínio', 'Certificado SSL emitido', 'Aplicação iniciada'][i % 6],
   level: logLevels[i % logLevels.length],
   category: logCategories[i % logCategories.length],
@@ -74,6 +74,31 @@ type Handler = (config: InternalAxiosRequestConfig, match: RegExpMatchArray) => 
 // Para simular falha, no console: localStorage.setItem('fabroku-mock-deploy-falha', '1')
 const DEPLOY_MS = 6000
 const deployAte = new Map<number, number>()
+const deployInicio = new Map<string, number>()
+
+// Logs que um deploy de verdade grava (progress igual ao do backend), liberados ao longo dos 6 s.
+const ETAPAS_DEPLOY: Array<[number, string, string]> = [
+  [3, 'SYSTEM', 'Deploy recebido pelo Fabroku'],
+  [10, 'GIT', 'Sincronizando o repositório'],
+  [40, 'DEPLOY', 'Build: instalando dependências'],
+  [90, 'DEPLOY', 'Release: subindo os processos'],
+  [95, 'SSL', 'Conferindo domínio e certificado SSL'],
+  [100, 'DEPLOY', 'Deploy concluído'],
+]
+
+function logsDoDeploy (taskId: string) {
+  const inicio = deployInicio.get(taskId)
+  if (inicio === undefined) {
+    return null
+  }
+  const fracao = (Date.now() - inicio) / DEPLOY_MS
+  return ETAPAS_DEPLOY
+    .filter((_, i) => i / (ETAPAS_DEPLOY.length - 1) <= fracao)
+    .map(([progress, category, message], i) => ({
+      id: 10_000 + i, app: 0, task_id: taskId, message, level: progress === 100 ? 'SUCCESS' : 'INFO',
+      category, metadata: {}, progress, created_at: new Date(inicio + i * 1000).toISOString(),
+    }))
+}
 
 function avancaDeploy (app: (typeof apps)[number]) {
   if (app.status !== 'DEPLOYING') {
@@ -82,6 +107,9 @@ function avancaDeploy (app: (typeof apps)[number]) {
   const agora = Date.now()
   const fim = deployAte.get(app.id) ?? agora + DEPLOY_MS
   deployAte.set(app.id, fim)
+  if (app.task_id && !deployInicio.has(app.task_id)) {
+    deployInicio.set(app.task_id, fim - DEPLOY_MS)
+  }
   if (agora >= fim) {
     deployAte.delete(app.id)
     app.status = globalThis.localStorage?.getItem('fabroku-mock-deploy-falha') ? 'FAILED' : 'RUNNING'
@@ -135,8 +163,9 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['POST', /^\/apps\/apps\/(\d+)\/redeploy\/$/, (_c, m) => {
     const app = apps.find(a => a.id === Number(m[1])) ?? apps[0]!
     app.status = 'DEPLOYING'
-    app.task_id = 'task-demo'
+    app.task_id = `deploy-${Date.now()}`
     deployAte.set(app.id, Date.now() + DEPLOY_MS)
+    deployInicio.set(app.task_id, Date.now())
     return { status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' }
   }],
   ['POST', /^\/apps\/apps\/(\d+)\/(scale_processes|run_command)\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
@@ -148,7 +177,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['POST', /^\/apps\/services\/(\d+)\/(link|unlink)\/$/, (_c, m) => services.find(s => s.id === Number(m[1])) ?? services[0]],
   ['DELETE', /^\/apps\/services\/(\d+)\/$/, () => ({})],
   ['GET', /^\/logs\/$/, c => page(c.params?.app ? logs.filter(l => l.app === Number(c.params.app)) : logs)],
-  ['GET', /^\/logs\/stream\/[\w-]+\/$/, () => ({ logs: logs.slice(0, 8) })],
+  ['GET', /^\/logs\/stream\/([\w-]+)\/$/, (_c, m) => ({ logs: logsDoDeploy(m[1]!) ?? logs.slice(0, 8) })],
   ['GET', /^\/logs\/app-runtime\/$/, () => ({ lines: Array.from({ length: 30 }, (_, i) => `[${ago(30 - i)}] GET /api/health 200 ${10 + i}ms`) })],
   ['GET', /^\/logs\/(\d+)\/$/, (_c, m) => logs.find(l => l.id === Number(m[1])) ?? logs[0]],
   ['GET', /^\/git\/branches$/, () => ['main', 'develop', 'feature/nova-home']],

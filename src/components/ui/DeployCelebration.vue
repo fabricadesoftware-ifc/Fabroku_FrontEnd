@@ -10,9 +10,34 @@
 </template>
 
 <script setup lang="ts">
+  import { watch } from 'vue'
+  import { tocarSucesso } from '@/shared/celebration/chime'
+  import { soltarConfete } from '@/shared/celebration/confetti'
+  import { useCelebrationPrefs } from '@/shared/composables/useCelebrationPrefs'
   import { useDeployCelebration } from '@/shared/composables/useDeployCelebration'
 
   const { atual } = useDeployCelebration()
+  const { somAoConcluir } = useCelebrationPrefs()
+
+  // Cores do tema atual, lidas das variáveis do Vuetify ("r,g,b").
+  function coresDoTema () {
+    const raiz = document.querySelector('.v-application') ?? document.documentElement
+    const estilo = getComputedStyle(raiz)
+    return ['primary', 'success', 'secondary', 'warning', 'info']
+      .map(nome => estilo.getPropertyValue(`--v-theme-${nome}`).trim())
+      .filter(Boolean)
+      .map(rgb => `rgb(${rgb})`)
+  }
+
+  watch(atual, celebracao => {
+    if (celebracao?.tipo !== 'success') return
+    // O confete sai do ícone de status do app; sem ele na tela, do alto, no centro.
+    const alvo = document.querySelector('.app-header__status')?.getBoundingClientRect()
+    const x = alvo ? alvo.left + alvo.width / 2 : window.innerWidth / 2
+    const y = alvo ? alvo.top + alvo.height / 2 : window.innerHeight / 3
+    soltarConfete(x, y, coresDoTema())
+    if (somAoConcluir.value) tocarSucesso()
+  })
 </script>
 
 <style scoped>

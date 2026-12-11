@@ -53,16 +53,29 @@
         Reiniciar
       </v-btn>
 
+      <!-- Redeploy: vira "Publicando… N%" com a barra enchendo e, no fim, "No ar" ou "Falhou". -->
       <v-btn
         block
-        class="mb-2"
-        color="deep-purple"
-        :disabled="isTransientAppStatus(status)"
+        class="mb-2 redeploy-btn"
+        :class="`redeploy-btn--${redeployFase}`"
+        :color="redeployCor"
+        :disabled="isTransientAppStatus(status) && redeployFase !== 'publicando'"
         :loading="redeploying"
-        :prepend-icon="icons.cloudUpload"
-        @click="emit('redeploy')"
+        @click="redeployFase === 'pronto' && emit('redeploy')"
       >
-        Redeploy
+        <span
+          v-if="redeployFase === 'publicando'"
+          aria-hidden="true"
+          class="redeploy-btn__fill"
+          :style="{ width: `${Math.max(deployProgress ?? 0, 4)}%` }"
+        />
+
+        <Transition mode="out-in" name="redeploy-label">
+          <span :key="redeployFase" class="redeploy-btn__label">
+            <v-icon :icon="redeployIcone" size="18" start />
+            {{ redeployTexto }}
+          </span>
+        </Transition>
       </v-btn>
 
       <!-- Botão Diagnosticar (só quando há erro) -->
@@ -99,8 +112,13 @@
     <v-card-title>Acesso Rápido</v-card-title>
 
     <v-card-text>
+      <p v-if="destacarAbrir" class="text-caption text-success mb-2">
+        Deploy concluído: o app já está no ar.
+      </p>
+
       <v-btn
         block
+        :class="{ 'open-app-btn--destaque': destacarAbrir }"
         color="primary"
         :href="getAppUrl(domain)"
         :prepend-icon="icons.openExternal"
@@ -157,8 +175,9 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, onUnmounted, ref, watch } from 'vue'
   import { isTransientAppStatus } from '@/modules/applications/domain/models'
+  import { useDeployCelebration } from '@/shared/composables/useDeployCelebration'
   import { icons } from '@/shared/icons'
 
   const props = defineProps<{
@@ -170,6 +189,8 @@
     restarting?: boolean
     deleting?: boolean
     redeploying?: boolean
+    /** Progresso do deploy em andamento (0–100), tirado dos logs da task. */
+    deployProgress?: number
   }>()
 
   const emit = defineEmits<{
@@ -180,6 +201,50 @@
     delete: []
     diagnose: []
   }>()
+
+  // --- Botão de Redeploy com estados ---
+  const { atual: celebracao } = useDeployCelebration()
+
+  const redeployFase = computed(() => {
+    if (celebracao.value?.tipo === 'success') return 'no-ar'
+    if (celebracao.value?.tipo === 'error') return 'falhou'
+    if (props.status === 'DEPLOYING') return 'publicando'
+    return 'pronto'
+  })
+
+  const redeployTexto = computed(() => ({
+    'pronto': 'Redeploy',
+    'publicando': `Publicando… ${props.deployProgress ?? 0}%`,
+    'no-ar': 'No ar',
+    'falhou': 'Deploy falhou',
+  })[redeployFase.value])
+
+  const redeployIcone = computed(() => ({
+    'pronto': icons.cloudUpload,
+    'publicando': icons.deploy,
+    'no-ar': icons.circleCheck,
+    'falhou': icons.circleX,
+  })[redeployFase.value])
+
+  const redeployCor = computed(() => ({
+    'pronto': 'deep-purple',
+    'publicando': 'deep-purple',
+    'no-ar': 'success',
+    'falhou': 'error',
+  })[redeployFase.value])
+
+  // "Abrir App" fica em destaque por alguns segundos depois de um deploy concluído.
+  const destacarAbrir = ref(false)
+  let destaqueTimer: ReturnType<typeof setTimeout> | undefined
+  watch(celebracao, atual => {
+    if (atual?.tipo !== 'success') return
+    destacarAbrir.value = true
+    clearTimeout(destaqueTimer)
+    destaqueTimer = setTimeout(() => {
+      destacarAbrir.value = false
+    }, 8000)
+  })
+  onUnmounted(() => clearTimeout(destaqueTimer))
 
   const confirmDelete = ref(false)
   const deleteConfirmName = ref('')
@@ -212,3 +277,105 @@
     return `https://${domain}`
   }
 </script>
+
+<style scoped>
+/* Botão de Redeploy: barra de progresso por dentro e troca de rótulo animada. */
+.redeploy-btn {
+  overflow: hidden;
+  transition: background-color 300ms;
+}
+
+.redeploy-btn__fill {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.28));
+  inset: 0 auto 0 0;
+  position: absolute;
+  transition: width 600ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+/* Brilho que corre dentro da barra enquanto publica. */
+.redeploy-btn__fill::after {
+  animation: fill-shine 1400ms linear infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  content: '';
+  inset: 0;
+  position: absolute;
+  transform: translateX(-100%);
+}
+
+.redeploy-btn__label {
+  align-items: center;
+  display: inline-flex;
+  position: relative;
+}
+
+.redeploy-btn--no-ar {
+  animation: btn-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.redeploy-btn--falhou {
+  animation: btn-shake 450ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.redeploy-label-enter-active,
+.redeploy-label-leave-active {
+  transition: opacity 180ms, transform 180ms;
+}
+
+.redeploy-label-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.redeploy-label-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* "Abrir App" depois do deploy: anel pulsando por alguns segundos. */
+.open-app-btn--destaque {
+  animation: open-ring 1600ms ease-out 3;
+}
+
+@keyframes fill-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes btn-pop {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes btn-shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes open-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(var(--v-theme-primary), 0.5);
+  }
+
+  100% {
+    box-shadow: 0 0 0 14px rgba(var(--v-theme-primary), 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .redeploy-btn--no-ar,
+  .redeploy-btn--falhou,
+  .redeploy-btn__fill::after,
+  .open-app-btn--destaque {
+    animation: none;
+  }
+}
+</style>

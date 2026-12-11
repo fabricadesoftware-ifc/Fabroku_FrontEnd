@@ -9,7 +9,10 @@
       Voltar para Projetos
     </v-btn>
 
-    <v-progress-linear v-if="loading" indeterminate />
+    <template v-if="loading && !currentProject">
+      <v-skeleton-loader class="mb-6 bg-transparent" max-width="520" type="heading, text" />
+      <SkeletonCards />
+    </template>
 
     <template v-if="currentProject">
       <div class="mb-4">
@@ -250,17 +253,24 @@
         </div>
       </div>
 
-      <v-progress-linear v-if="appStore.loading" indeterminate />
+      <SkeletonCards v-if="appStore.loading" />
 
       <v-row v-if="!appStore.loading">
-        <v-col v-for="app in projectApps" :key="app.id" cols="12" md="4">
+        <v-col
+          v-for="(app, i) in projectApps"
+          :key="app.id"
+          class="stagger-item"
+          cols="12"
+          md="4"
+          :style="{ '--i': i }"
+        >
           <v-card
             class="h-100"
             hover
             @click="$router.push(`/projects/${projectId}/${app.id}`)"
           >
             <v-card-title class="d-flex align-center">
-              <v-icon class="mr-2" :color="getStatusColor(app.status)" :icon="getStatusIcon(app.status)" />
+              <StatusIcon class="mr-2" :status="app.status" />
               {{ app.name }}
             </v-card-title>
 
@@ -313,14 +323,16 @@
   import UserAvatar from '@/components/ui/UserAvatar.vue'
   import { projectMemberDirectory } from '@/modules/projects/infrastructure/http/project-member-directory'
   import { useProjectMemberSearch } from '@/modules/projects/presentation/composables/use-project-member-search'
+  import { useToast } from '@/shared/composables/useToast'
   import { icons } from '@/shared/icons'
   import { useAppStore, useAuthStore, useProjectStore } from '@/stores'
-  import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
+  import { formatStatus, getStatusColor } from '@/utils/status'
 
   const route = useRoute()
   const projectId = (route.params as { projectId: string }).projectId || ''
 
   const projectStore = useProjectStore()
+  const toast = useToast()
   const appStore = useAppStore()
   const authStore = useAuthStore()
 
@@ -504,6 +516,7 @@
     try {
       await projectStore.updateProject(project.id, { name: nextName })
       isEditingProjectName.value = false
+      toast.success('Nome do projeto salvo')
     } catch (error) {
       console.error('Erro ao atualizar nome do projeto:', error)
       projectNameError.value = getProjectRenameErrorMessage(error)

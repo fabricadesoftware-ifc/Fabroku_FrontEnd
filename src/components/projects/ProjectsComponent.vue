@@ -9,7 +9,7 @@
     </div>
 
     <!-- Loading -->
-    <v-progress-linear v-if="projectStore.loading" indeterminate />
+    <SkeletonCards v-if="projectStore.loading" />
 
     <!-- Error -->
     <v-alert v-if="projectStore.error" class="mb-4" type="error">
@@ -18,7 +18,14 @@
 
     <!-- Lista de Projetos -->
     <v-row v-if="!projectStore.loading">
-      <v-col v-for="project in myProjects" :key="project.id" cols="12" md="4">
+      <v-col
+        v-for="(project, i) in myProjects"
+        :key="project.id"
+        class="stagger-item"
+        cols="12"
+        md="4"
+        :style="{ '--i': i }"
+      >
         <v-card
           class="h-100"
           hover
@@ -123,10 +130,13 @@
   import type { Project } from '@/modules/projects/domain/models'
   import { computed, onMounted, ref } from 'vue'
 
+  import { useToast } from '@/shared/composables/useToast'
+  import { getHttpErrorMessage } from '@/shared/errors/http-error'
   import { icons } from '@/shared/icons'
   import { useProjectStore } from '@/stores'
 
   const projectStore = useProjectStore()
+  const toast = useToast()
 
   const dialogDelete = ref(false)
   const deleting = ref(false)
@@ -161,10 +171,13 @@
 
     deleting.value = true
     try {
+      const nome = projectToDelete.value.name
       await projectStore.deleteProject(projectToDelete.value.id)
       closeDeleteDialog()
+      toast.success(`Projeto ${nome} excluído`)
     } catch (error_) {
       console.error('Erro ao deletar projeto:', error_)
+      toast.error(getHttpErrorMessage(error_, 'Não foi possível excluir o projeto.'))
     } finally {
       deleting.value = false
     }

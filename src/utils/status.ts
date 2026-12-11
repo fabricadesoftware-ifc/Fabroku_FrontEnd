@@ -47,6 +47,16 @@ export function getStatusIcon (status?: string): AppIcon | string {
   return STATUS_ICONS[(status || 'STOPPED').toUpperCase()] || icons.circle
 }
 
+// Status de processo em andamento: o ícone pulsa enquanto o backend trabalha.
+const STATUS_EM_ANDAMENTO = new Set(['STARTING', 'STOPPING', 'RESTARTING', 'DEPLOYING', 'DELETING'])
+
+/**
+ * Diz se o status é de um processo em andamento (deploy, reinício, parada...).
+ */
+export function isStatusInProgress (status?: string): boolean {
+  return STATUS_EM_ANDAMENTO.has((status || '').toUpperCase())
+}
+
 /**
  * Formata o status para exibição nos chips.
  * "RUNNING" → "Running", "STOPPED" → "Stopped", undefined → "Stopped"

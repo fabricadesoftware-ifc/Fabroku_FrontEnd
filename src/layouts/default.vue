@@ -101,7 +101,14 @@
     </v-navigation-drawer>
 
     <v-main class="mt-4 mx-0">
-      <RouterView />
+      <!-- A div com :key garante um único elemento para a Transition, seja qual for a página. -->
+      <RouterView v-slot="{ Component, route: rota }">
+        <Transition mode="out-in" name="page">
+          <div :key="rota.path">
+            <component :is="Component" />
+          </div>
+        </Transition>
+      </RouterView>
     </v-main>
 
     <span aria-hidden="true" class="d-none">Peraza esteve aqui (;</span>

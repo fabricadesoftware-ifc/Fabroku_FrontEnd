@@ -125,13 +125,20 @@ const routes: Array<[string, RegExp, Handler]> = [
   })],
 ]
 
+// Atraso das respostas falsas. Para ver skeletons e transições com calma, no console:
+// localStorage.setItem('fabroku-mock-delay', '1500')  (volta ao normal com removeItem)
+function mockDelay (): number {
+  const salvo = Number(globalThis.localStorage?.getItem('fabroku-mock-delay'))
+  return Number.isFinite(salvo) && salvo > 0 ? salvo : 120
+}
+
 export const mockAdapter: AxiosAdapter = async config => {
   const method = (config.method ?? 'get').toUpperCase()
   const url = (config.url ?? '').split('?')[0]
   for (const [m, regex, handler] of routes) {
     const match = m === method ? url.match(regex) : null
     if (match) {
-      await new Promise(resolve => setTimeout(resolve, 120))
+      await new Promise(resolve => setTimeout(resolve, mockDelay()))
       return { data: handler(config, match), status: 200, statusText: 'OK', headers: {}, config }
     }
   }

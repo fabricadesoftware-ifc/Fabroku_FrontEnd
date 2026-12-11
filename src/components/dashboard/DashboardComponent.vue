@@ -4,10 +4,16 @@
       <h1 class="text-h4 mb-6">Dashboard</h1>
     </div>
 
-    <v-progress-linear v-if="loading" class="mb-4" indeterminate />
-
     <!-- Quota Usage Cards -->
-    <v-row v-if="quota" class="mb-4">
+    <SkeletonCards
+      v-if="loading && !quota"
+      class="mb-4"
+      :count="2"
+      md="6"
+      type="list-item-avatar, text"
+    />
+
+    <v-row v-else-if="quota" class="mb-4">
       <v-col cols="12" md="6">
         <v-card>
           <v-card-text>
@@ -100,10 +106,14 @@
             </v-btn>
           </v-card-title>
 
-          <v-list v-if="recentProjects.length > 0">
+          <v-skeleton-loader v-if="loading" type="list-item-avatar-two-line@3" />
+
+          <v-list v-else-if="recentProjects.length > 0">
             <v-list-item
-              v-for="project in recentProjects"
+              v-for="(project, i) in recentProjects"
               :key="project.id"
+              class="stagger-item"
+              :style="{ '--i': i }"
               :to="`/projects/${project.id}`"
             >
               <template #prepend>
@@ -134,14 +144,18 @@
         <v-card>
           <v-card-title>Apps Recentes</v-card-title>
 
-          <v-list v-if="recentApps.length > 0">
+          <v-skeleton-loader v-if="loading" type="list-item-avatar-two-line@3" />
+
+          <v-list v-else-if="recentApps.length > 0">
             <v-list-item
-              v-for="app in recentApps"
+              v-for="(app, i) in recentApps"
               :key="app.id"
+              class="stagger-item"
+              :style="{ '--i': i }"
               :to="`/projects/${app.project}/${app.id}`"
             >
               <template #prepend>
-                <v-icon :color="getStatusColor(app.status)" :icon="getStatusIcon(app.status)" />
+                <StatusIcon :status="app.status" />
               </template>
 
               <v-list-item-title>{{ app.name }}</v-list-item-title>
@@ -187,7 +201,7 @@
   import { adminUserRepository } from '@/modules/administration/infrastructure/http/administration-repositories'
   import { icons } from '@/shared/icons'
   import { useAppStore, useProjectStore } from '@/stores'
-  import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
+  import { formatStatus, getStatusColor } from '@/utils/status'
 
   const router = useRouter()
   const projectStore = useProjectStore()

@@ -121,6 +121,7 @@
   import { adminUserRepository, storageRepository } from '@/modules/administration'
   import { useAdminStorage } from '@/modules/administration/presentation/composables/use-admin-storage'
   import { useAdminUsers } from '@/modules/administration/presentation/composables/use-admin-users'
+  import { useToast } from '@/shared/composables/useToast'
   import { icons } from '@/shared/icons'
   import { useAuthStore, usePlatformStore, useProjectStore } from '@/stores'
 
@@ -128,6 +129,7 @@
   type ProjectFilter = 'all' | 'mine' | 'others'
 
   const authStore = useAuthStore()
+  const toast = useToast()
   const platformStore = usePlatformStore()
   const projectStore = useProjectStore()
   const adminUsers = useAdminUsers(adminUserRepository)
@@ -179,9 +181,11 @@
     if (!projectId) return
     deleting.value = true
     try {
+      const nome = projectToDelete.value?.name
       await projectStore.deleteProject(projectId)
       deleteDialog.value = false
       projectToDelete.value = null
+      toast.success(nome ? `Projeto ${nome} excluído` : 'Projeto excluído')
     } finally {
       deleting.value = false
     }

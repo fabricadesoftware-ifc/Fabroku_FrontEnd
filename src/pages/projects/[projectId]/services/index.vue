@@ -4,7 +4,10 @@
       Voltar para Projeto
     </v-btn>
 
-    <v-progress-linear v-if="loading || projectStore.loading" indeterminate />
+    <template v-if="(loading || projectStore.loading) && !projectStore.currentProject">
+      <v-skeleton-loader class="mb-6 bg-transparent" max-width="520" type="heading, text" />
+      <SkeletonCards :count="3" md="6" />
+    </template>
 
     <template v-if="projectStore.currentProject">
       <h1 class="text-h4 mb-4"><v-icon class="mr-2" :icon="icons.database" />Serviços do Projeto</h1>
@@ -15,15 +18,17 @@
         <v-btn color="primary" :prepend-icon="icons.add" :to="`/projects/${projectId}/services/new`">Novo Serviço</v-btn>
       </div>
 
-      <v-progress-linear v-if="servicesLoading" indeterminate />
+      <SkeletonCards v-if="servicesLoading" md="6" type="heading, text, chip, actions" />
 
       <v-row v-else>
         <v-col
-          v-for="service in services"
+          v-for="(service, i) in services"
           :key="service.id"
+          class="stagger-item"
           cols="12"
           lg="4"
           md="6"
+          :style="{ '--i': i }"
         >
           <ServiceCard
             :deleting="deletingId === service.id"

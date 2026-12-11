@@ -9,7 +9,10 @@
       Voltar para Administração
     </v-btn>
 
-    <v-progress-linear v-if="loading" indeterminate />
+    <template v-if="loading">
+      <v-skeleton-loader class="mb-6 bg-transparent" max-width="520" type="heading, text" />
+      <SkeletonCards :count="2" md="6" type="avatar, heading, text" />
+    </template>
 
     <template v-if="user && !loading">
       <div class="d-flex align-center justify-space-between mb-4">
@@ -153,10 +156,17 @@
           </v-chip>
         </div>
 
-        <v-progress-linear v-if="projectsLoading" indeterminate />
+        <SkeletonCards v-if="projectsLoading" />
 
         <v-row v-else-if="userProjects.length > 0">
-          <v-col v-for="project in userProjects" :key="project.id" cols="12" md="4">
+          <v-col
+            v-for="(project, i) in userProjects"
+            :key="project.id"
+            class="stagger-item"
+            cols="12"
+            md="4"
+            :style="{ '--i': i }"
+          >
             <v-card class="h-100 d-flex flex-column" hover @click="navigateToProject(project.id!)">
               <v-card-title class="d-flex align-center justify-space-between">
                 <div class="d-flex align-center text-truncate">
@@ -228,14 +238,21 @@
           </v-chip>
         </div>
 
-        <v-progress-linear v-if="appsLoading" indeterminate />
+        <SkeletonCards v-if="appsLoading" />
 
         <v-row v-else-if="userApps.length > 0">
-          <v-col v-for="app in userApps" :key="app.id" cols="12" md="4">
+          <v-col
+            v-for="(app, i) in userApps"
+            :key="app.id"
+            class="stagger-item"
+            cols="12"
+            md="4"
+            :style="{ '--i': i }"
+          >
             <v-card class="h-100 d-flex flex-column">
               <v-card-title class="d-flex align-center justify-space-between">
                 <div class="d-flex align-center">
-                  <v-icon class="mr-2" :color="getStatusColor(app.status)" :icon="getStatusIcon(app.status)" />
+                  <StatusIcon class="mr-2" :status="app.status" />
 
                   <span class="text-truncate">{{ app.name }}</span>
                 </div>
@@ -300,7 +317,7 @@
   import { useAdminUsers } from '@/modules/administration/presentation/composables/use-admin-users'
   import { icons } from '@/shared/icons'
   import { useAppStore, useProjectStore } from '@/stores'
-  import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
+  import { formatStatus, getStatusColor } from '@/utils/status'
 
   const route = useRoute()
   const router = useRouter()

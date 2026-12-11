@@ -10,6 +10,7 @@ import { initialThemeName } from '@/composables/useThemeMode'
 import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 import '@/styles/global.scss'
+import '@/styles/motion.scss'
 
 // Composables
 

@@ -32,6 +32,8 @@ import Database from 'kubai-icons-vue/line/icons/database'
 import DatabaseCheck from 'kubai-icons-vue/line/icons/database-check'
 import DatabasePlus from 'kubai-icons-vue/line/icons/database-plus'
 import ExternalLink from 'kubai-icons-vue/line/icons/external-link'
+import Eye from 'kubai-icons-vue/line/icons/eye'
+import EyeOff from 'kubai-icons-vue/line/icons/eye-off'
 import FileInput from 'kubai-icons-vue/line/icons/file-input'
 import FileUp from 'kubai-icons-vue/line/icons/file-up'
 import Flame from 'kubai-icons-vue/line/icons/flame'
@@ -147,6 +149,8 @@ export const icons = {
   gitBranch: kubai(GitBranch),
   gitCommit: kubai(GitCommit),
   globe: kubai(Globe),
+  eye: kubai(Eye),
+  eyeOff: kubai(EyeOff),
   more: kubai(MoreVertical),
   redis: kubai(Flame),
   rabbit: kubai(Rabbit),

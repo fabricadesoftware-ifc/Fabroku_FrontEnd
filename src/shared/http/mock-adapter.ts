@@ -4,6 +4,7 @@
  * permitindo validar as telas e a responsividade sem o backend.
  */
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios'
+import { AxiosError } from 'axios'
 
 const now = new Date().toISOString()
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
@@ -181,7 +182,17 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['PUT', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
   ['PATCH', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
   ['DELETE', /^\/apps\/apps\/(\d+)\/$/, () => ({ status: 'accepted', message: 'Remoção agendada', task_id: 'task-demo' })],
-  ['PATCH', /^\/apps\/apps\/(\d+)\/env_vars\/$/, (_c, m) => ({ app: apps.find(a => a.id === Number(m[1])) ?? apps[0], updated_keys: [], removed_keys: [], restarted: true })],
+  // Como o backend: salvar reinicia o app, e durante o reinício a alteração é recusada (409).
+  ['PATCH', /^\/apps\/apps\/(\d+)\/env_vars\/$/, (c, m) => {
+    const app = appPorId(m[1]!)
+    if (DESTINO[app.status]) {
+      return { __status: 409, error: `App está em estado ${app.status}. Aguarde a operação atual terminar.` }
+    }
+    const pedido = JSON.parse(c.data ?? '{}')
+    ;(app as unknown as { variables: Record<string, string> }).variables = pedido.variables ?? {}
+    const taskId = pedido.restart && app.status === 'RUNNING' ? iniciaOperacao(app, 'RESTARTING').task_id : null
+    return { app, updated_keys: [], removed_keys: [], restarted: taskId !== null, task_id: taskId }
+  }],
   ['GET', /^\/apps\/apps\/(\d+)\/get_app_status\/$/, (_c, m) => {
     const app = appPorId(m[1]!)
     // Task órfã (o bug de produção): a task nunca termina, só o app muda de status.
@@ -250,7 +261,13 @@ export const mockAdapter: AxiosAdapter = async config => {
       await new Promise(resolve => setTimeout(resolve, mockDelay()))
       // Clona, como num HTTP de verdade: devolver o objeto do mock deixaria a store
       // apontando para ele, e mudanças feitas aqui não disparariam a reatividade.
-      return { data: structuredClone(handler(config, match)), status: 200, statusText: 'OK', headers: {}, config }
+      const data = structuredClone(handler(config, match)) as { __status?: number, error?: string }
+      // Uma rota pode simular erro HTTP devolvendo { __status, error }.
+      if (data && typeof data === 'object' && data.__status) {
+        const response = { data: { error: data.error }, status: data.__status, statusText: 'Erro', headers: {}, config }
+        throw new AxiosError(data.error ?? 'Erro', 'ERR_BAD_RESPONSE', config, null, response)
+      }
+      return { data, status: 200, statusText: 'OK', headers: {}, config }
     }
   }
   console.warn('[mock] rota sem mock:', method, url)

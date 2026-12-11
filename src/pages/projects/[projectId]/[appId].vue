@@ -96,7 +96,9 @@
           />
 
           <AppEnvVarsCard
+            :locked="isTransientAppStatus(appStore.currentApp.status)"
             :saving="savingEnvVar"
+            :status="appStore.currentApp.status"
             :variables="envVariables"
             @add="handleAddEnvVar"
             @add-multiple="handleAddMultipleEnvVars"
@@ -519,44 +521,57 @@
   }
 
   // --- Variáveis de Ambiente ---
-  async function handleAddEnvVar (envVar: { key: string, value: string }) {
+  // As ações de variável avisam o card (done) se deu certo: o diálogo só fecha no sucesso.
+  type EnvDone = (ok: boolean) => void
+
+  async function handleAddEnvVar (envVar: { key: string, value: string }, done?: EnvDone) {
     try {
       await environment.add(envVar)
       toast.success(`Variável ${envVar.key} adicionada`)
+      done?.(true)
     } catch (error_) {
       reportActionError(error_, 'Não foi possível adicionar a variável.')
+      done?.(false)
     }
   }
 
   async function handleAddMultipleEnvVars (
     envVars: Array<{ key: string, value: string }>,
+    done?: EnvDone,
   ) {
     try {
       await environment.addMultiple(envVars)
-      toast.success(envVars.length === 1 ? '1 variável importada' : `${envVars.length} variáveis importadas`)
+      toast.success(envVars.length === 1 ? '1 variável salva' : `${envVars.length} variáveis salvas`)
+      done?.(true)
     } catch (error_) {
-      reportActionError(error_, 'Não foi possível importar as variáveis.')
+      reportActionError(error_, 'Não foi possível salvar as variáveis.')
+      done?.(false)
     }
   }
 
   async function handleUpdateEnvVar (
     oldKey: string,
     envVar: { key: string, value: string },
+    done?: EnvDone,
   ) {
     try {
       await environment.update(oldKey, envVar)
       toast.success(`Variável ${envVar.key} salva`)
+      done?.(true)
     } catch (error_) {
       reportActionError(error_, 'Não foi possível salvar a variável.')
+      done?.(false)
     }
   }
 
-  async function removeEnvVar (key: string) {
+  async function removeEnvVar (key: string, done?: EnvDone) {
     try {
       await environment.remove(key)
       toast.success(`Variável ${key} removida`)
+      done?.(true)
     } catch (error_) {
       reportActionError(error_, 'Não foi possível remover a variável.')
+      done?.(false)
     }
   }
 

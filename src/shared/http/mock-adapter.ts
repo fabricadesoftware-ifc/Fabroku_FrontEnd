@@ -177,7 +177,27 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['DELETE', /^\/projects\/projects\/([\w-]+)\/$/, () => ({})],
   ['GET', /^\/apps\/apps\/check_name\/$/, c => ({ available: true, name: c.params?.name })],
   ['GET', /^\/apps\/apps\/$/, c => page(c.params?.project ? apps.filter(a => a.project === c.params.project) : apps)],
-  ['POST', /^\/apps\/apps\/$/, c => ({ ...apps[0], ...JSON.parse(c.data ?? '{}'), id: 99, task_id: 'task-demo', status: 'DEPLOYING' })],
+  // Criar app de verdade: entra na lista e começa o deploy (6 s).
+  ['POST', /^\/apps\/apps\/$/, c => {
+    const pedido = JSON.parse(c.data ?? '{}')
+    const nome = String(pedido.name ?? 'novo-app')
+    const app = {
+      ...structuredClone(apps[1]!),
+      ...pedido,
+      id: Math.max(...apps.map(a => a.id)) + 1,
+      name: nome,
+      name_dokku: pedido.name_dokku || nome,
+      domain: `${nome}.exemplo.com.br`,
+      variables: pedido.variables ?? {},
+      services: [],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      is_owner: true,
+    }
+    apps.push(app)
+    const tarefa = iniciaOperacao(app, 'DEPLOYING')
+    return { ...app, task_id: tarefa.task_id, status: 'DEPLOYING' }
+  }],
   ['GET', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => appPorId(m[1]!)],
   ['PUT', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
   ['PATCH', /^\/apps\/apps\/(\d+)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
@@ -222,8 +242,40 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['POST', /^\/apps\/apps\/(\d+)\/run_command\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
   ['GET', /^\/apps\/apps\/(\d+)\/allowed_commands\/$/, () => ({ commands: ['python manage.py migrate', 'python manage.py createsuperuser'], prefixes: ['python manage.py'] })],
   ['GET', /^\/apps\/apps\/(\d+)\/last_commit\/$/, () => ({ sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', sha_short: 'a1b2c3d', message: 'feat: nova tela de dashboard', author: 'jonatasperaza', date: ago(45), url: 'https://github.com/exemplo/portal-api/commit/a1b2c3d' })],
-  ['GET', /^\/apps\/services\/$/, c => page(c.params?.project ? services.filter(s => String(s.project) === String(c.params.project)) : services)],
-  ['POST', /^\/apps\/services\/$/, c => ({ ...services[0], ...JSON.parse(c.data ?? '{}'), id: 99, task_id: 'task-demo' })],
+  ['GET', /^\/apps\/services\/$/, c => page(services.filter(s =>
+    (!c.params?.project || String(s.project) === String(c.params.project))
+    && (!c.params?.app || String(s.app) === String(c.params.app)),
+  ))],
+  // Criar serviço de verdade: entra na lista e já vem vinculado ao app pedido.
+  ['POST', /^\/apps\/services\/$/, c => {
+    const pedido = JSON.parse(c.data ?? '{}')
+    const tipo = String(pedido.service_type ?? 'postgres')
+    const app = apps.find(a => a.id === Number(pedido.app))
+    const nome = pedido.name || `${app?.name ?? 'app'}-${tipo === 'redis' ? 'cache' : 'db'}`
+    const imagem: Record<string, [string, string, string, number]> = {
+      postgres: ['postgres', '16', 'DATABASE_URL', 5432],
+      postgis: ['postgis/postgis', '16', 'DATABASE_URL', 5432],
+      redis: ['redis', '7', 'REDIS_URL', 6379],
+    }
+    const [image, versao, envKey, port] = imagem[tipo] ?? imagem.postgres!
+    const servico = {
+      id: Math.max(...services.map(sv => sv.id)) + 1,
+      name: nome, service_type: tipo, app: app?.id ?? null, project: app?.project ?? String(pedido.project ?? 'p1'),
+      container_name: `dokku.${tipo}.${nome}`, env_key: envKey, image, image_version: versao,
+      host: `dokku-${tipo}-${nome}`, port, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }
+    services.push(servico as (typeof services)[number])
+    if (app) {
+      ;(app.services as unknown[]).push(servico)
+      ;(app.variables as Record<string, string>)[envKey] = `${tipo}://${nome}:••••@dokku-${tipo}-${nome}:${port}/${nome.replaceAll('-', '_')}`
+    }
+    return { ...servico, task_id: 'task-servico' }
+  }],
+  ['GET', /^\/git\/repos$/, () => [
+    { id: 1, name: 'meu-tcc', full_name: 'jonatasperaza/meu-tcc', html_url: 'https://github.com/jonatasperaza/meu-tcc', description: 'TCC: API em Django', private: false, default_branch: 'main', clone_url: 'https://github.com/jonatasperaza/meu-tcc.git', ssh_url: 'git@github.com:jonatasperaza/meu-tcc.git' },
+    { id: 2, name: 'portal-api', full_name: 'jonatasperaza/portal-api', html_url: 'https://github.com/jonatasperaza/portal-api', description: null, private: false, default_branch: 'main', clone_url: 'https://github.com/jonatasperaza/portal-api.git', ssh_url: 'git@github.com:jonatasperaza/portal-api.git' },
+  ]],
+  ['GET', /^\/git\/branches$/, () => ['main', 'develop']],
   ['GET', /^\/apps\/services\/(\d+)\/get_service_status\/$/, () => ({ task_id: 'task-demo', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' })],
   ['POST', /^\/apps\/services\/(\d+)\/(link|unlink)\/$/, (_c, m) => services.find(s => s.id === Number(m[1])) ?? services[0]],
   ['DELETE', /^\/apps\/services\/(\d+)\/$/, () => ({})],

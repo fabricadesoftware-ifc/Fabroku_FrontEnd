@@ -833,12 +833,18 @@
 }
 
 .unified-terminal {
-  // O terminal é escuro nos dois temas, então o texto dele é sempre claro. Sem isso, no
-  // modo claro a cor de texto do tema (quase preta) sumia no fundo escuro.
+  // O terminal segue o tema: escuro no tema escuro, claro no tema claro (ver abaixo).
   // As variáveis --logs-* do painel já vêm calculadas com a cor do tema: redefinir aqui.
-  --v-theme-on-surface: 255, 255, 255;
-  --logs-muted: rgba(255, 255, 255, 0.58);
-  --logs-text: rgba(255, 255, 255, 0.88);
+  --terminal-ink: 255, 255, 255;
+  --terminal-ok: #3fb950;
+  --terminal-warn: #f0b429;
+  --terminal-err: #ff6b6b;
+  --terminal-info: rgba(169, 151, 255, 0.7);
+  --terminal-deploy: #a997ff;
+  --terminal-cmd: #d6ccff;
+  --v-theme-on-surface: var(--terminal-ink);
+  --logs-muted: rgba(var(--terminal-ink), 0.58);
+  --logs-text: rgba(var(--terminal-ink), 0.88);
 
   background: var(--logs-terminal);
   color: var(--logs-text);
@@ -932,7 +938,7 @@
   }
 
   &__time {
-    color: rgba(255, 255, 255, 0.45);
+    color: rgba(var(--terminal-ink), 0.5);
   }
 
   &__level {
@@ -950,28 +956,28 @@
   }
 
   &--info &__level {
-    color: rgba(169, 151, 255, 0.7);
+    color: var(--terminal-info);
   }
 
   &--success &__level {
-    color: #3fb950;
+    color: var(--terminal-ok);
   }
 
   &--warning &__level {
-    color: #f0b429;
+    color: var(--terminal-warn);
   }
 
   &--error &__level,
   &--error &__message {
-    color: #ff6b6b;
+    color: var(--terminal-err);
   }
 
   &--deploy &__source {
-    color: #a997ff;
+    color: var(--terminal-deploy);
   }
 
   &--command &__source {
-    color: #d6ccff;
+    color: var(--terminal-cmd);
   }
 }
 
@@ -1031,12 +1037,12 @@
 
 .unified-terminal__live {
   background: rgba(63, 185, 80, 0.16);
-  color: #3fb950;
+  color: var(--terminal-ok);
 }
 
 .unified-terminal__paused {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--terminal-ink), 0.08);
+  color: rgba(var(--terminal-ink), 0.55);
 }
 
 .unified-terminal__live::before,
@@ -1074,5 +1080,20 @@
   .unified-terminal__live::before {
     animation: none;
   }
+}
+</style>
+
+<style>
+/* Fora do scoped: o terminal segue o tema claro. */
+.v-theme--light .unified-terminal.unified-terminal {
+  --logs-terminal: #f6f8fa;
+  --logs-terminal-bar: #eaeef2;
+  --terminal-ink: 31, 35, 40;
+  --terminal-ok: #1a7f37;
+  --terminal-warn: #9a6700;
+  --terminal-err: #cf222e;
+  --terminal-info: #6639ba;
+  --terminal-deploy: #6639ba;
+  --terminal-cmd: #8250df;
 }
 </style>

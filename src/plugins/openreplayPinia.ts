@@ -9,13 +9,19 @@
  * vira "[oculto]". Pela LGPD, dados pessoais também não saem: e-mail (chave ou valor), nome de pessoa,
  * username, CPF, telefone, matrícula etc. "name"/"nome" só é escondido em objeto com cara de pessoa
  * (tem email/username/first_name...), então nome de app/projeto continua aparecendo. Ids e listas vão.
+ * Variáveis de ambiente dos apps só levam os nomes; chave terminada em KEY/SECRET/_URL e o
+ * usuário:senha@ de URLs também viram "[oculto]".
  *
  * A versão de @openreplay/tracker no package.json tem que ser a mesma do s.js servido no sessoes.
  */
 import trackerVuex from '@openreplay/tracker-vuex'
 import type { PiniaPluginContext, StoreGeneric } from 'pinia'
 
-const SENSIVEL = /(token|passwords?\d*|senha\d*|secret|jwt|authorization|cookie)$|^(access|refresh)$/i
+const SENSIVEL = /(token|passwords?\d*|senha\d*|secret|jwt|authorization|cookie|key|_url)$|^(access|refresh)$/i
+// Variáveis de ambiente dos apps (SECRET_KEY, DATABASE_URL com senha, chaves do S3...): só os nomes vão.
+const AMBIENTE = /^(variables|env_?vars|environment|env)$/i
+// usuário:senha@ dentro de qualquer URL
+const CREDENCIAL_URL = /(\w+:\/\/)[^\s/@:]+:[^\s/@]+@/g
 const JWT = /^(Bearer\s+)?eyJ[\w-]+\.[\w-]+\.[\w-]*$/
 const PESSOAL = /^(e[-_]?mail|email_?\w*|\w*_email|username|user_?name|nome_?(completo|social|usuario)?|first_?name|last_?name|full_?name|display_?name|cpf|rg|telefone|celular|phone(_?number)?|whatsapp|matricula|data_?nascimento|birth_?date|endereco|address)$/i
 const NOME = /^(name|nome)$/i
@@ -23,13 +29,17 @@ const PESSOA = /^(e[-_]?mail|username|first_?name|last_?name|cpf|matricula|is_st
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g
 
 function limpar (valor: unknown, profundidade = 0): unknown {
-  if (typeof valor === 'string') return JWT.test(valor) ? '[oculto]' : valor.replace(EMAIL, '[e-mail oculto]')
+  if (typeof valor === 'string') return JWT.test(valor) ? '[oculto]' : valor.replace(CREDENCIAL_URL, '$1[oculto]@').replace(EMAIL, '[e-mail oculto]')
   if (!valor || typeof valor !== 'object') return valor
   if (profundidade > 8) return '[...]'
   if (Array.isArray(valor)) return valor.map(item => limpar(item, profundidade + 1))
   const saida: Record<string, unknown> = {}
   const pessoa = Object.keys(valor).some(chave => PESSOA.test(chave))
   for (const [chave, item] of Object.entries(valor)) {
+    if (AMBIENTE.test(chave) && item && typeof item === 'object' && !Array.isArray(item)) {
+      saida[chave] = Object.fromEntries(Object.keys(item).map(nome => [nome, '[oculto]']))
+      continue
+    }
     const esconder = SENSIVEL.test(chave) || PESSOAL.test(chave) || (pessoa && NOME.test(chave))
     saida[chave] = esconder ? '[oculto]' : limpar(item, profundidade + 1)
   }

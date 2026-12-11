@@ -16,6 +16,7 @@ const me = {
   avatar_url: null,
   is_superuser: true,
   is_fabric: true,
+  termos_aceitos: true,
   is_active: true,
   date_joined: ago(60 * 24 * 90),
   last_login: ago(5),
@@ -70,10 +71,13 @@ const page = <T>(results: T[]) => ({ count: results.length, next: null, previous
 
 type Handler = (config: InternalAxiosRequestConfig, match: RegExpMatchArray) => unknown
 
-// Deploy simulado: um app em DEPLOYING termina 6 s depois de ser visto pela primeira vez.
-// Para simular falha, no console: localStorage.setItem('fabroku-mock-deploy-falha', '1')
+// Operações simuladas: deploy (6 s) e iniciar/parar/reiniciar (3,5 s) terminam sozinhos,
+// com progresso, como no backend. Um app já em DEPLOYING conta a partir de quando é visto.
+// Falha de deploy, no console: localStorage.setItem('fabroku-mock-deploy-falha', '1')
 const DEPLOY_MS = 6000
-const deployAte = new Map<number, number>()
+const OPERACAO_MS = 3500
+const DESTINO: Record<string, string> = { DEPLOYING: 'RUNNING', STARTING: 'RUNNING', RESTARTING: 'RUNNING', STOPPING: 'STOPPED' }
+const operacoes = new Map<number, { inicio: number, fim: number }>()
 const deployInicio = new Map<string, number>()
 
 // Logs que um deploy de verdade grava (progress igual ao do backend), liberados ao longo dos 6 s.
@@ -100,25 +104,48 @@ function logsDoDeploy (taskId: string) {
     }))
 }
 
-function avancaDeploy (app: (typeof apps)[number]) {
-  if (app.status !== 'DEPLOYING') {
+function iniciaOperacao (app: (typeof apps)[number], status: string) {
+  const agora = Date.now()
+  app.status = status
+  app.task_id = `task-${status.toLowerCase()}-${agora}`
+  operacoes.set(app.id, { inicio: agora, fim: agora + (status === 'DEPLOYING' ? DEPLOY_MS : OPERACAO_MS) })
+  if (status === 'DEPLOYING') {
+    deployInicio.set(app.task_id, agora)
+  }
+  return { status: 'accepted', message: 'Tarefa enfileirada', task_id: app.task_id }
+}
+
+function avancaOperacao (app: (typeof apps)[number]) {
+  const destino = DESTINO[app.status]
+  if (!destino) {
     return app
   }
-  const agora = Date.now()
-  const fim = deployAte.get(app.id) ?? agora + DEPLOY_MS
-  deployAte.set(app.id, fim)
-  if (app.task_id && !deployInicio.has(app.task_id)) {
-    deployInicio.set(app.task_id, fim - DEPLOY_MS)
+  if (!operacoes.has(app.id)) {
+    // Já estava em andamento quando a tela abriu.
+    const agora = Date.now()
+    operacoes.set(app.id, { inicio: agora, fim: agora + DEPLOY_MS })
+    if (app.task_id) {
+      deployInicio.set(app.task_id, agora)
+    }
   }
-  if (agora >= fim) {
-    deployAte.delete(app.id)
-    app.status = globalThis.localStorage?.getItem('fabroku-mock-deploy-falha') ? 'FAILED' : 'RUNNING'
+  if (Date.now() >= operacoes.get(app.id)!.fim) {
+    operacoes.delete(app.id)
+    const falhou = app.status === 'DEPLOYING' && globalThis.localStorage?.getItem('fabroku-mock-deploy-falha')
+    app.status = falhou ? 'FAILED' : destino
   }
   return app
 }
 
+function progressoDa (app: (typeof apps)[number]) {
+  const op = operacoes.get(app.id)
+  if (!op) {
+    return 100
+  }
+  return Math.round(Math.min(1, (Date.now() - op.inicio) / (op.fim - op.inicio)) * 100)
+}
+
 function appPorId (id: string) {
-  return avancaDeploy(apps.find(a => a.id === Number(id)) ?? apps[0]!)
+  return avancaOperacao(apps.find(a => a.id === Number(id)) ?? apps[0]!)
 }
 
 const routes: Array<[string, RegExp, Handler]> = [
@@ -153,21 +180,18 @@ const routes: Array<[string, RegExp, Handler]> = [
     const app = appPorId(m[1]!)
     // Task órfã (o bug de produção): a task nunca termina, só o app muda de status.
     // No console: localStorage.setItem('fabroku-mock-task-orfa', '1')
-    if (app.status === 'DEPLOYING' || globalThis.localStorage?.getItem('fabroku-mock-task-orfa')) {
-      return { task_id: 'task-demo', state: 'PROGRESS', current: 50, total: 100, status: 'Publicando' }
+    if (DESTINO[app.status] || globalThis.localStorage?.getItem('fabroku-mock-task-orfa')) {
+      return { task_id: app.task_id, state: 'PROGRESS', current: progressoDa(app), total: 100, status: 'Em andamento' }
     }
-    return { task_id: 'task-demo', state: app.status === 'FAILED' ? 'FAILURE' : 'SUCCESS', current: 100, total: 100, status: 'Concluído' }
+    return { task_id: app.task_id, state: app.status === 'FAILED' ? 'FAILURE' : 'SUCCESS', current: 100, total: 100, status: 'Concluído' }
   }],
-  ['POST', /^\/apps\/apps\/(\d+)\/(start|stop|restart)\/$/, (_c, m) => apps.find(a => a.id === Number(m[1])) ?? apps[0]],
-  ['GET', /^\/apps\/apps\/(\d+)\/processes\/$/, () => ({ max_instances: 5, processes: [{ id: 1, process_name: 'web', quantity: 1, desired_quantity: 1, current_quantity: 1 }, { id: 2, process_name: 'worker', quantity: 2, desired_quantity: 2, current_quantity: 2 }] })],
-  ['POST', /^\/apps\/apps\/(\d+)\/redeploy\/$/, (_c, m) => {
+  ['POST', /^\/apps\/apps\/(\d+)\/(start|stop|restart)\/$/, (_c, m) => {
     const app = apps.find(a => a.id === Number(m[1])) ?? apps[0]!
-    app.status = 'DEPLOYING'
-    app.task_id = `deploy-${Date.now()}`
-    deployAte.set(app.id, Date.now() + DEPLOY_MS)
-    deployInicio.set(app.task_id, Date.now())
-    return { status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' }
+    const status = { start: 'STARTING', stop: 'STOPPING', restart: 'RESTARTING' }[m[2] as 'start' | 'stop' | 'restart']
+    return { ...iniciaOperacao(app, status), status }
   }],
+  ['GET', /^\/apps\/apps\/(\d+)\/processes\/$/, () => ({ max_instances: 5, processes: [{ id: 1, process_name: 'web', quantity: 1, desired_quantity: 1, current_quantity: 1 }, { id: 2, process_name: 'worker', quantity: 2, desired_quantity: 2, current_quantity: 2 }] })],
+  ['POST', /^\/apps\/apps\/(\d+)\/redeploy\/$/, (_c, m) => iniciaOperacao(apps.find(a => a.id === Number(m[1])) ?? apps[0]!, 'DEPLOYING')],
   ['POST', /^\/apps\/apps\/(\d+)\/(scale_processes|run_command)\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
   ['GET', /^\/apps\/apps\/(\d+)\/allowed_commands\/$/, () => ({ commands: ['python manage.py migrate', 'python manage.py createsuperuser'], prefixes: ['python manage.py'] })],
   ['GET', /^\/apps\/apps\/(\d+)\/last_commit\/$/, () => ({ sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', sha_short: 'a1b2c3d', message: 'feat: nova tela de dashboard', author: 'Daniel Hinsching', date: ago(45), url: 'https://github.com/exemplo/portal-api/commit/a1b2c3d' })],

@@ -5,6 +5,12 @@ import { onUnmounted, ref } from 'vue'
 import { isTransientAppStatus } from '@/modules/applications/domain/models'
 import { usePolling } from '@/shared/composables/use-polling'
 
+// Estados em que a task não vai mais mudar. REVOKED: cancelada; UNKNOWN: o app ficou sem task.
+const TERMINAL_STATES = new Set(['SUCCESS', 'FAILURE', 'REVOKED', 'UNKNOWN'])
+
+// A cada quantas consultas da task o app também é relido (com o intervalo de 2 s, a cada 6 s).
+const APP_REFRESH_EVERY = 3
+
 type TaskCompletionHandler = (status: TaskStatus) => void | Promise<void>
 
 interface AppTaskPollingOptions {
@@ -21,6 +27,7 @@ export function useAppTaskPolling (options: AppTaskPollingOptions) {
   const disposed = ref(false)
   const pollingRequest = ref(false)
   let pendingTimeout: ReturnType<typeof setTimeout> | null = null
+  let pollCount = 0
 
   function isTaskStatus () {
     return isTransientAppStatus(options.getApp()?.status)
@@ -38,9 +45,20 @@ export function useAppTaskPolling (options: AppTaskPollingOptions) {
 
     try {
       const status = await options.fetchStatus()
-      if (status?.state === 'SUCCESS' || status?.state === 'FAILURE') {
+      if (status?.state && TERMINAL_STATES.has(status.state)) {
         stop()
         await options.onCompleted?.(status)
+        return
+      }
+      // A task pode nunca terminar (worker reiniciado, deploy por push cuja task morreu): o
+      // backend reconcilia o app, mas a task segue PENDING/PROGRESS. Sem reler o app, a tela
+      // ficava em DEPLOYING até alguém clicar em "Atualizar status".
+      pollCount++
+      if (pollCount % APP_REFRESH_EVERY === 0) {
+        await options.fetchApp()
+        if (!isTaskStatus()) {
+          stop()
+        }
       }
     } catch (error_) {
       console.error('Erro ao buscar status da task:', error_)
@@ -55,6 +73,7 @@ export function useAppTaskPolling (options: AppTaskPollingOptions) {
       return
     }
     stop()
+    pollCount = 0
     void poll()
     polling.start(() => poll(), options.intervalMs ?? 2000)
   }

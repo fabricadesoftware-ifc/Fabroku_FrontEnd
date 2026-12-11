@@ -720,7 +720,15 @@
 }
 
 .unified-terminal {
+  // O terminal é escuro nos dois temas, então o texto dele é sempre claro. Sem isso, no
+  // modo claro a cor de texto do tema (quase preta) sumia no fundo escuro.
+  // As variáveis --logs-* do painel já vêm calculadas com a cor do tema: redefinir aqui.
+  --v-theme-on-surface: 255, 255, 255;
+  --logs-muted: rgba(255, 255, 255, 0.58);
+  --logs-text: rgba(255, 255, 255, 0.88);
+
   background: var(--logs-terminal);
+  color: var(--logs-text);
 
   &__bar {
     align-items: center;

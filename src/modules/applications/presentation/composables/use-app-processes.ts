@@ -56,10 +56,12 @@ export function useAppProcesses (options: ProcessOptions) {
     try {
       const result = await scaleProcesses.execute(options.appId, values)
       const status = await options.waitForTask(result.task_id)
-      if ((status as { state?: string, status?: string } | null)?.state === 'FAILURE') {
-        error.value = (status as { status?: string }).status || 'Erro ao aplicar escala de processos'
-      }
+      const falha = (status as { state?: string, status?: string } | null)?.state === 'FAILURE'
+        ? (status as { status?: string }).status || 'Erro ao aplicar escala de processos'
+        : ''
       await fetch(true)
+      // O fetch limpa o erro; a falha da escala tem que continuar visível depois dele.
+      error.value = falha
       return result
     } catch (error_) {
       const data = getHttpErrorData(error_)

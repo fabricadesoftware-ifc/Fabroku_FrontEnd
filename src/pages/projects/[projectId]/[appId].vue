@@ -2,28 +2,52 @@
   <v-container class="px-10 py-2" fluid>
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push(`/projects/${projectId}`)"
     >
       Voltar para Projeto
     </v-btn>
 
-    <v-progress-linear v-if="loading" indeterminate />
+    <template v-if="loading && !appStore.currentApp">
+      <v-skeleton-loader class="mb-6 bg-transparent" max-width="520" type="heading, text" />
+      <SkeletonCards :count="4" md="6" type="heading, paragraph, actions" />
+    </template>
 
     <template v-if="appStore.currentApp">
-      <div class="d-flex align-center justify-space-between mb-4">
+      <div
+        class="app-header d-flex align-center justify-space-between mb-4"
+        :class="celebracao ? `app-header--${celebracao.tipo}` : ''"
+      >
         <div class="d-flex align-center">
-          <v-icon
-            class="mr-3"
-            :color="getStatusColor(appStore.currentApp.status)"
-            size="32"
+          <!-- Ícone numa caixa com a cor do status; em operação, um anel gira em volta. -->
+          <span
+            class="app-header__status mr-4"
+            :class="[
+              `text-${getStatusColor(appStore.currentApp.status)}`,
+              { 'app-header__status--busy': isTransientAppStatus(appStore.currentApp.status) },
+            ]"
           >
-            {{ getStatusIcon(appStore.currentApp.status) }}
-          </v-icon>
+            <StatusIcon
+              :class="{ 'app-header__icon--hidden': celebracao?.tipo === 'success' }"
+              size="28"
+              :status="appStore.currentApp.status"
+            />
+
+            <svg
+              v-if="celebracao?.tipo === 'success'"
+              :key="celebracao.id"
+              aria-hidden="true"
+              class="check-draw"
+              viewBox="0 0 32 32"
+            >
+              <circle class="check-draw__circle" cx="16" cy="16" r="13" />
+              <path class="check-draw__mark" d="M10 16.5l4.2 4.2L22.5 12" />
+            </svg>
+          </span>
 
           <div>
-            <h1 class="text-h4">{{ appStore.currentApp.name }}</h1>
+            <h1 class="text-h4 app-header__name">{{ appStore.currentApp.name }}</h1>
 
             <v-chip
               class="mt-1"
@@ -38,7 +62,7 @@
         <v-btn
           color="primary"
           :loading="refreshing"
-          prepend-icon="mdi-refresh"
+          :prepend-icon="icons.restart"
           variant="tonal"
           @click="refreshStatus"
         >
@@ -48,63 +72,6 @@
 
       <v-row>
         <v-col cols="12" md="8">
-          <!-- Card de Progresso da Task -->
-          <v-card
-            v-if="
-              appStore.currentApp.task_id &&
-                isTransientAppStatus(appStore.currentApp.status)
-            "
-            class="mb-4"
-            :color="
-              appStore.currentApp.status === 'DELETING'
-                ? 'pink'
-                : appStore.currentApp.status === 'DEPLOYING'
-                  ? 'orange'
-                  : 'primary'
-            "
-            variant="tonal"
-          >
-            <v-card-title class="d-flex align-center">
-              <v-icon class="mr-2 mdi-spin">mdi-loading</v-icon>
-              {{
-                appStore.currentApp.status === "DELETING"
-                  ? "Deletando App..."
-                  : appStore.currentApp.status === "DEPLOYING"
-                    ? "Fazendo deploy..."
-                    : appStore.currentApp.status === "RESTARTING"
-                      ? "Reiniciando App..."
-                      : appStore.currentApp.status === "STOPPING"
-                        ? "Parando App..."
-                        : "Criando App..."
-              }}
-            </v-card-title>
-
-            <v-card-text>
-              <div v-if="appStore.taskStatus" class="mb-2">
-                <div class="d-flex justify-space-between mb-1">
-                  <span>{{ formatStatus(appStore.taskStatus.status) }}</span>
-                  <span>{{ appStore.taskStatus.current }}%</span>
-                </div>
-
-                <v-progress-linear
-                  :color="
-                    appStore.currentApp.status === 'DELETING'
-                      ? 'pink'
-                      : 'primary'
-                  "
-                  height="8"
-                  :model-value="appStore.taskStatus.current"
-                  rounded
-                />
-              </div>
-
-              <div v-else class="text-center">
-                <v-progress-circular indeterminate size="24" />
-                <span class="ml-2">Carregando progresso...</span>
-              </div>
-            </v-card-text>
-          </v-card>
-
           <AppDetailsCard :app="appStore.currentApp" />
 
           <AppProcessScaleCard
@@ -126,6 +93,7 @@
             :creating="creatingDatabase"
             :deleting-id="deletingService"
             :error="databaseError"
+            :failures="serviceFailures"
             :linking="linkingService"
             :services="appServices"
             :unlinking-id="unlinkingService"
@@ -136,12 +104,11 @@
           />
 
           <AppEnvVarsCard
+            :locked="isTransientAppStatus(appStore.currentApp.status)"
             :saving="savingEnvVar"
+            :status="appStore.currentApp.status"
             :variables="envVariables"
-            @add="handleAddEnvVar"
-            @add-multiple="handleAddMultipleEnvVars"
-            @remove="removeEnvVar"
-            @update="handleUpdateEnvVar"
+            @apply="handleApplyEnv"
           />
         </v-col>
 
@@ -149,12 +116,14 @@
           <AppActionsCard
             :app-name="appStore.currentApp.name"
             :deleting="deleting"
+            :deploy-progress="deployProgress"
             :domain="appStore.currentApp.domain"
             :redeploying="redeploying"
             :restarting="restarting"
             :starting="starting"
             :status="appStore.currentApp.status"
             :stopping="stopping"
+            :task-progress="appStore.taskStatus?.current ?? null"
             @delete="handleDeleteApp"
             @diagnose="diagnoseAppError"
             @redeploy="handleRedeployApp"
@@ -203,23 +172,12 @@
         />
       </v-col>
     </v-row>
-
-    <v-snackbar
-      color="error"
-      location="bottom right"
-      :model-value="Boolean(actionError)"
-      timeout="6000"
-      @update:model-value="value => { if (!value) actionError = '' }"
-    >
-      {{ actionError }}
-    </v-snackbar>
   </v-container>
 </template>
 
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-
   import AppActionsCard from '@/components/projects/AppActionsCard.vue'
   import AppDatabaseCard from '@/components/projects/AppDatabaseCard.vue'
   import AppDetailsCard from '@/components/projects/AppDetailsCard.vue'
@@ -234,15 +192,19 @@
   import { useAppCommand } from '@/modules/applications/presentation/composables/use-app-command'
   import { useAppEnvironment } from '@/modules/applications/presentation/composables/use-app-environment'
   import { useAppProcesses } from '@/modules/applications/presentation/composables/use-app-processes'
-  import { useAppServices } from '@/modules/applications/presentation/composables/use-app-services'
+  import { ServiceProvisioningFailed, useAppServices } from '@/modules/applications/presentation/composables/use-app-services'
   import { useAppTaskPolling } from '@/modules/applications/presentation/composables/use-app-task-polling'
+  import { getDeployProgress } from '@/modules/logs/domain/deploy-progress'
   import { logRepository } from '@/modules/logs/infrastructure/http/log-repository'
   import { useRuntimeLogStream } from '@/modules/logs/presentation/composables/use-runtime-log-stream'
   import { useTaskLogStream } from '@/modules/logs/presentation/composables/use-task-log-stream'
   import { serviceRepository } from '@/modules/services/infrastructure/http/service-repository'
+  import { useDeployCelebration } from '@/shared/composables/useDeployCelebration'
+  import { useToast } from '@/shared/composables/useToast'
   import { getHttpErrorMessage } from '@/shared/errors/http-error'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useAuthStore, useLogStore } from '@/stores'
-  import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
+  import { formatStatus, getStatusColor } from '@/utils/status'
   async function diagnoseAppError () {
     if (!appStore.currentApp?.id) return
     try {
@@ -296,6 +258,7 @@
     onLogs: logs => logStore.appendLogs(logs),
   })
   const taskLogStreamActive = taskLogStream.active
+  const deployProgress = computed(() => getDeployProgress(displayLogs.value, deployTaskId.value))
 
   // Logs runtime (quando app está RUNNING)
   const isRunning = computed(() => appStore.currentApp?.status === 'RUNNING')
@@ -407,6 +370,7 @@
   const unlinkingService = appServicesState.unlinkingId
   const deletingService = appServicesState.deletingId
   const databaseError = appServicesState.error
+  const serviceFailures = appServicesState.failures
   const availableServicesToLink = appServicesState.availableServices
   const linkServiceError = appServicesState.linkError
   const appProcesses = appProcessesState.processes
@@ -477,7 +441,8 @@
   const IDLE_REFRESH_MS = 20_000
   const idleRefresh = setInterval(() => {
     if (document.visibilityState !== 'visible' || loading.value) return
-    if (isTransientAppStatus(appStore.currentApp?.status) || taskPolling.active.value) return
+    // Em operação o polling da task já relê o app; sem polling (app sem task_id), relê aqui.
+    if (taskPolling.active.value) return
     void appStore.fetchApp(appId).catch(() => {})
   }, IDLE_REFRESH_MS)
 
@@ -487,6 +452,28 @@
     stopRuntimeLogsPolling()
     stopLogStream()
   })
+
+  // Celebração: só quando esta tela viu o deploy em andamento e ele terminou.
+  const { atual: celebracao, celebrar } = useDeployCelebration()
+  let deployEmAndamento = false
+  watch(
+    () => appStore.currentApp?.status,
+    status => {
+      if (status === 'DEPLOYING') {
+        deployEmAndamento = true
+        return
+      }
+      if (!deployEmAndamento || isTransientAppStatus(status)) return
+      deployEmAndamento = false
+      if (status === 'RUNNING') {
+        celebrar('success')
+        toast.success('Deploy concluído: o app está no ar')
+      } else if (status === 'FAILED' || status === 'ERROR') {
+        celebrar('error')
+        toast.error('O deploy falhou. Veja os logs abaixo.')
+      }
+    },
+  )
 
   watch(
     () => appStore.currentApp?.status,
@@ -540,40 +527,32 @@
   }
 
   // --- Variáveis de Ambiente ---
-  async function handleAddEnvVar (envVar: { key: string, value: string }) {
-    await environment.add(envVar)
-  }
-
-  async function handleAddMultipleEnvVars (
-    envVars: Array<{ key: string, value: string }>,
-  ) {
-    await environment.addMultiple(envVars)
-  }
-
-  async function handleUpdateEnvVar (
-    oldKey: string,
-    envVar: { key: string, value: string },
-  ) {
-    await environment.update(oldKey, envVar)
-  }
-
-  async function removeEnvVar (key: string) {
-    await environment.remove(key)
+  // O card junta as mudanças e manda tudo de uma vez: um reinício só.
+  async function handleApplyEnv (variables: Record<string, string>, done: (ok: boolean) => void) {
+    try {
+      await environment.save(variables)
+      toast.success('Variáveis aplicadas. Reiniciando o app…')
+      done(true)
+    } catch (error_) {
+      reportActionError(error_, 'Não foi possível aplicar as variáveis.')
+      done(false)
+    }
   }
 
   // --- Controle do App ---
   // Antes os erros das acoes (409 de operacao em andamento, 400, 502) so iam para o console:
   // o usuario clicava e nada acontecia.
-  const actionError = ref('')
+  const toast = useToast()
 
   function reportActionError (error_: unknown, fallback: string) {
     console.error(fallback, error_)
-    actionError.value = getHttpErrorMessage(error_, fallback)
+    toast.error(getHttpErrorMessage(error_, fallback))
   }
 
   async function handleDeleteApp () {
     try {
       await appActions.remove()
+      toast.info('Excluindo o app...')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     // Não navega imediatamente — deixa o usuário acompanhar o progresso nos logs
@@ -586,6 +565,7 @@
   async function handleStartApp () {
     try {
       await appActions.start()
+      toast.info('Iniciando o app...')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     } catch (error_) {
@@ -596,6 +576,7 @@
   async function handleStopApp () {
     try {
       await appActions.stop()
+      toast.info('Parando o app...')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     } catch (error_) {
@@ -606,6 +587,7 @@
   async function handleRestartApp () {
     try {
       await appActions.restart()
+      toast.info('Reiniciando o app...')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     } catch (error_) {
@@ -616,6 +598,7 @@
   async function handleRedeployApp () {
     try {
       await appActions.redeploy()
+      toast.info('Redeploy iniciado')
       await startLogStreamIfNeeded()
       startTaskPollingIfNeeded()
     } catch (error_) {
@@ -641,7 +624,14 @@
   }
 
   async function handleScaleProcesses (processes: Record<string, number>) {
-    await appProcessesState.scale(processes)
+    try {
+      await appProcessesState.scale(processes)
+      if (!processScaleError.value) {
+        toast.success('Escala aplicada')
+      }
+    } catch {
+      // O erro já aparece no card de processos (processScaleError).
+    }
   }
 
   async function fetchServices () {
@@ -654,8 +644,12 @@
   async function handleCreateDatabase (serviceType: 'postgres' | 'postgis' | 's3') {
     try {
       await appServicesState.createDatabase(serviceType)
+      toast.success(serviceType === 's3' ? 'Bucket S3 criado' : 'Banco de dados criado')
     } catch (error_) {
       console.error('Erro ao criar banco de dados:', error_)
+      toast.error(error_ instanceof ServiceProvisioningFailed
+        ? 'A criação do serviço falhou. Veja o motivo no card Serviços Vinculados.'
+        : getHttpErrorMessage(error_, 'Não foi possível criar o serviço.'))
     }
   }
 
@@ -675,25 +669,162 @@
       await appServicesState.link(selectedServiceToLink.value)
       linkServiceDialog.value = false
       selectedServiceToLink.value = null
+      toast.success('Serviço vinculado')
     } catch (error_) {
       console.error('Erro ao vincular serviço:', error_)
+      toast.error(getHttpErrorMessage(error_, 'Não foi possível vincular o serviço.'))
     }
   }
 
   async function handleUnlinkService (serviceId: number) {
     try {
       await appServicesState.unlink(serviceId)
+      toast.success('Serviço desvinculado')
     } catch (error_) {
       console.error('Erro ao desvincular serviço:', error_)
+      toast.error(getHttpErrorMessage(error_, 'Não foi possível desvincular o serviço.'))
     }
   }
 
   async function handleDeleteService (serviceId: number) {
     try {
       await appServicesState.remove(serviceId)
+      toast.success('Serviço excluído')
     } catch (error_) {
       console.error('Erro ao deletar serviço:', error_)
+      toast.error(getHttpErrorMessage(error_, 'Não foi possível excluir o serviço.'))
     }
   }
 
 </script>
+
+<style scoped>
+/* Celebração do fim do deploy (ver useDeployCelebration). */
+.app-header {
+  border-radius: 16px;
+}
+
+.app-header--success {
+  animation: header-glow 1600ms ease-out;
+}
+
+.app-header--error {
+  animation: header-shake 450ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.app-header__status {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 50%;
+  display: inline-grid;
+  flex-shrink: 0;
+  height: 56px;
+  place-items: center;
+  position: relative;
+  width: 56px;
+}
+
+.app-header__status > * {
+  grid-area: 1 / 1;
+}
+
+/* Operação em andamento: anel girando, sempre em movimento (o pulso sozinho parecia travado). */
+.app-header__status--busy::after {
+  animation: status-ring 1s linear infinite;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  border-top-color: currentColor;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+@keyframes status-ring {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.app-header__name {
+  line-height: 1.15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header__status--busy::after {
+    animation: none;
+    border-color: currentColor;
+    opacity: 0.4;
+  }
+}
+
+.app-header__icon--hidden {
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms, transform 150ms;
+}
+
+.check-draw {
+  color: rgb(var(--v-theme-success));
+  fill: none;
+  height: 28px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  width: 28px;
+}
+
+.check-draw__circle {
+  animation: draw 500ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  stroke-dasharray: 82;
+  stroke-dashoffset: 82;
+}
+
+.check-draw__mark {
+  animation: draw 350ms 400ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes header-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(var(--v-theme-success), 0);
+  }
+
+  30% {
+    background: rgba(var(--v-theme-success), 0.08);
+    box-shadow: 0 0 0 6px rgba(var(--v-theme-success), 0.12);
+  }
+
+  100% {
+    box-shadow: 0 0 0 18px rgba(var(--v-theme-success), 0);
+  }
+}
+
+@keyframes header-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header--success,
+  .app-header--error,
+  .check-draw__circle,
+  .check-draw__mark {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+</style>

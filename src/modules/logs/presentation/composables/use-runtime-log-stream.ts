@@ -86,6 +86,12 @@ export function useRuntimeLogStream (
 
     const currentGeneration = generation
 
+    // No modo mock não há API de verdade: o EventSource só geraria erro de CORS no console.
+    if (import.meta.env.VITE_MOCK === 'true') {
+      startFallback()
+      return
+    }
+
     try {
       const source = new EventSource(repository.getRuntimeStreamUrl(appId, 200), {
         withCredentials: true,

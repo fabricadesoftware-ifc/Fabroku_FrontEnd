@@ -5,7 +5,7 @@ meta:
 
 <template>
   <v-app>
-    <v-main class="bg-dark">
+    <v-main class="bg-background">
       <v-container class="pa-0" fluid>
         <v-row no-gutters>
           <v-col class="d-flex flex-column" cols="12">
@@ -25,11 +25,11 @@ meta:
                   <IconCloudDemo />
                 </div>
 
-                <h1 class="text-h3 font-weight-bold text-white mb-4">
+                <h1 class="text-h3 font-weight-bold text-high-emphasis mb-4">
                   Bem-vindo ao Fabroku
                 </h1>
 
-                <p class="text-body-1 text-grey-lighten-2 mb-8">
+                <p class="text-body-1 text-medium-emphasis mb-8">
                   Hospede e gerencie seus projetos do Técnico
                 </p>
 
@@ -62,9 +62,14 @@ meta:
       <v-container>
         <v-row justify="center">
           <v-col class="text-center" cols="12">
-            <p class="text-body-2 ma-0" style="color: #9d9db9">
+            <p class="text-body-2 ma-0 text-text-muted">
               © {{ new Date().getFullYear() }} {{ platformStore.organizationName }}. Todos os
               direitos reservados.
+            </p>
+
+            <p class="text-body-2 ma-0 mt-1 text-text-muted">
+              <a class="footer-link" href="/regras" style="color: inherit">Termos de uso</a> ·
+              <a class="footer-link" href="/privacidade" style="color: inherit">Política de privacidade</a>
             </p>
           </v-col>
         </v-row>

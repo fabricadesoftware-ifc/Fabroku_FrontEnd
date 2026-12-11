@@ -8,9 +8,9 @@
     </div>
 
     <v-tabs v-model="activeTab" class="mb-6">
-      <v-tab value="projects"><v-icon start>mdi-folder-multiple</v-icon>Projetos</v-tab>
-      <v-tab value="users"><v-icon start>mdi-account-group</v-icon>Usuários</v-tab>
-      <v-tab value="storage"><v-icon start>mdi-database</v-icon>Armazenamento</v-tab>
+      <v-tab value="projects"><v-icon :icon="icons.folders" start />Projetos</v-tab>
+      <v-tab value="users"><v-icon :icon="icons.users" start />Usuários</v-tab>
+      <v-tab value="storage"><v-icon :icon="icons.database" start />Armazenamento</v-tab>
     </v-tabs>
 
     <v-tabs-window v-model="activeTab">
@@ -72,7 +72,7 @@
     <v-dialog v-model="fabricDialog" max-width="460">
       <v-card v-if="fabricUser">
         <v-card-title class="d-flex align-center">
-          <v-icon class="mr-2" color="info">mdi-account-hard-hat</v-icon>
+          <v-icon class="mr-2" color="info" :icon="icons.hardHat" />
           {{ fabricUser.is_fabric ? `Remover de ${platformStore.privilegedRoleLabel}` : `Tornar ${platformStore.privilegedRoleLabel}` }}
         </v-card-title>
 
@@ -111,7 +111,6 @@
 <script setup lang="ts">
   import type { AdminUser } from '@/modules/administration/domain/models'
   import type { Project } from '@/modules/projects/domain/models'
-
   import { onMounted, ref, watch } from 'vue'
 
   import AdminProjectDeleteDialog from '@/components/admin/AdminProjectDeleteDialog.vue'
@@ -122,12 +121,15 @@
   import { adminUserRepository, storageRepository } from '@/modules/administration'
   import { useAdminStorage } from '@/modules/administration/presentation/composables/use-admin-storage'
   import { useAdminUsers } from '@/modules/administration/presentation/composables/use-admin-users'
+  import { useToast } from '@/shared/composables/useToast'
+  import { icons } from '@/shared/icons'
   import { useAuthStore, usePlatformStore, useProjectStore } from '@/stores'
 
   type AdminTab = 'projects' | 'users' | 'storage'
   type ProjectFilter = 'all' | 'mine' | 'others'
 
   const authStore = useAuthStore()
+  const toast = useToast()
   const platformStore = usePlatformStore()
   const projectStore = useProjectStore()
   const adminUsers = useAdminUsers(adminUserRepository)
@@ -179,9 +181,11 @@
     if (!projectId) return
     deleting.value = true
     try {
+      const nome = projectToDelete.value?.name
       await projectStore.deleteProject(projectId)
       deleteDialog.value = false
       projectToDelete.value = null
+      toast.success(nome ? `Projeto ${nome} excluído` : 'Projeto excluído')
     } finally {
       deleting.value = false
     }

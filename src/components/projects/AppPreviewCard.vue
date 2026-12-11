@@ -2,7 +2,7 @@
   <v-card v-if="app.domain" class="mb-4">
     <v-card-title class="d-flex justify-space-between align-center">
       <span>
-        <v-icon class="mr-2">mdi-web</v-icon>
+        <v-icon class="mr-2" :icon="icons.globe" />
         Preview da Aplicação
       </span>
     </v-card-title>
@@ -17,23 +17,21 @@
           </div>
 
           <div class="app-preview__url">
-            <v-icon :color="isRunning ? 'success' : 'grey'" size="14">
-              {{ isRunning ? 'mdi-lock' : 'mdi-web-off' }}
-            </v-icon>
+            <v-icon :color="isRunning ? 'success' : 'grey'" :icon="isRunning ? icons.lock : icons.circleStop" size="14" />
 
             <span>{{ app.domain }}</span>
           </div>
 
           <div class="app-preview__actions">
             <v-btn
-              v-if="isRunning"
+              v-if="isRunning && ativo"
               density="compact"
               icon
               size="small"
               variant="text"
               @click="reloadPreview"
             >
-              <v-icon color="grey-lighten-1" size="14">mdi-refresh</v-icon>
+              <v-icon class="text-medium-emphasis" :icon="icons.restart" size="14" />
 
               <v-tooltip activator="parent" location="top">
                 Recarregar preview
@@ -47,9 +45,7 @@
               variant="text"
               @click="copyUrl"
             >
-              <v-icon color="grey-lighten-1" size="14">
-                {{ copied ? 'mdi-check' : 'mdi-content-copy' }}
-              </v-icon>
+              <v-icon class="text-medium-emphasis" :icon="copied ? icons.check : icons.copy" size="14" />
 
               <v-tooltip activator="parent" location="top">
                 {{ copied ? 'Copiado!' : 'Copiar URL' }}
@@ -65,7 +61,7 @@
               target="_blank"
               variant="text"
             >
-              <v-icon color="grey-lighten-1" size="14">mdi-open-in-new</v-icon>
+              <v-icon class="text-medium-emphasis" :icon="icons.openExternal" size="14" />
 
               <v-tooltip activator="parent" location="top">
                 Abrir em nova aba
@@ -79,7 +75,7 @@
           class="app-preview__viewport"
           :class="{ 'app-preview__viewport--offline': !isRunning }"
         >
-          <template v-if="isRunning">
+          <template v-if="isRunning && ativo">
             <iframe
               :key="iframeKey"
               allow="clipboard-read; clipboard-write; fullscreen"
@@ -100,24 +96,62 @@
             </div>
           </template>
 
-          <div v-else class="app-preview__placeholder">
-            <v-icon color="grey" size="48">mdi-web-off</v-icon>
+          <!-- Capa: a prévia só carrega quando pedida (muitos apps bloqueiam iframe). -->
+          <div v-else class="app-preview__cover">
+            <div class="app-preview__cover-icon" :class="{ 'app-preview__cover-icon--off': !isRunning }">
+              <v-icon :icon="isRunning ? icons.globe : icons.circleStop" size="28" />
+            </div>
 
-            <div class="app-preview__text">
-              <span class="app-preview__label text-grey">App não está rodando</span>
-              <span class="app-preview__domain text-grey">{{ app.domain }}</span>
+            <div class="text-center">
+              <div class="font-weight-bold">{{ isRunning ? app.domain : 'App não está rodando' }}</div>
+
+              <div class="text-caption text-medium-emphasis">
+                {{ isRunning ? 'Veja o app aqui mesmo ou abra numa aba nova.' : 'Inicie o app para ver a prévia.' }}
+              </div>
+            </div>
+
+            <div v-if="isRunning" class="d-flex flex-wrap justify-center ga-2">
+              <v-btn
+                color="primary"
+                :prepend-icon="icons.play"
+                size="small"
+                variant="flat"
+                @click="ativar"
+              >
+                Ver prévia ao vivo
+              </v-btn>
+
+              <v-btn
+                :href="previewUrl"
+                :prepend-icon="icons.openExternal"
+                rel="noopener noreferrer"
+                size="small"
+                target="_blank"
+                variant="tonal"
+              >
+                Abrir em nova aba
+              </v-btn>
             </div>
           </div>
         </div>
       </div>
+      <!-- O navegador não avisa quando o app recusa o iframe: a dica fica sempre visível. -->
+      <p v-if="isRunning && ativo" class="app-preview__dica">
+        Prévia em branco ou com erro? O app pode bloquear exibição em outras páginas
+        (<code>X-Frame-Options</code>) ou não ter página em <code>/</code>, como uma API.
+        <a :href="previewUrl" rel="noopener noreferrer" target="_blank">Abrir em nova aba</a>
+        ·
+        <a href="#" @click.prevent="desativar">Fechar prévia</a>
+      </p>
     </v-card-text>
   </v-card>
 </template>
 
 <script setup lang="ts">
   import type { App } from '@/modules/applications/domain/models'
-
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     app: App
@@ -138,6 +172,22 @@
   const previewLoading = ref(false)
 
   const isRunning = computed(() => props.app.status === 'RUNNING')
+
+  // Quem já abriu a prévia deste app uma vez vê ela carregar direto nas próximas visitas.
+  const chavePrevia = computed(() => `fabroku-previa-${props.app.id}`)
+  const ativo = ref(localStorage.getItem(chavePrevia.value) === '1')
+
+  function ativar () {
+    ativo.value = true
+    localStorage.setItem(chavePrevia.value, '1')
+    reloadPreview()
+    void nextTick(updatePreviewScale)
+  }
+
+  function desativar () {
+    ativo.value = false
+    localStorage.removeItem(chavePrevia.value)
+  }
   const previewUrl = computed(() => getAppUrl(props.app.domain))
 
   watch(
@@ -337,6 +387,47 @@
     justify-content: center;
     position: absolute;
     z-index: 2;
+  }
+
+  &__cover {
+    align-items: center;
+    background: rgb(var(--v-theme-surface));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  &__cover-icon {
+    align-items: center;
+    background: rgba(var(--v-theme-primary), 0.14);
+    border-radius: 16px;
+    color: rgb(var(--v-theme-primary));
+    display: flex;
+    height: 56px;
+    justify-content: center;
+    width: 56px;
+
+    &--off {
+      background: rgba(var(--v-theme-on-surface), 0.08);
+      color: rgba(var(--v-theme-on-surface), 0.5);
+    }
+  }
+
+  &__dica {
+    color: rgba(var(--v-theme-on-surface), 0.6);
+    font-size: 12px;
+    margin: 10px 2px 0;
+
+    code {
+      font-size: 11px;
+    }
+
+    a {
+      color: rgb(var(--v-theme-primary));
+    }
   }
 
   &__placeholder {

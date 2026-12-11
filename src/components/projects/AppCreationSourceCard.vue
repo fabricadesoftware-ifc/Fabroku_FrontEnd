@@ -6,7 +6,7 @@
       <v-chip
         v-if="repos.length > 0 || selectedRepo"
         color="success"
-        prepend-icon="mdi-check-circle"
+        :prepend-icon="icons.circleCheck"
         size="small"
         variant="flat"
       >Conectado</v-chip>
@@ -23,7 +23,7 @@
         variant="outlined"
       >
         <v-btn value="github"><v-icon class="mr-1" size="small">mdi-github</v-icon>Repositório GitHub</v-btn>
-        <v-btn value="manual"><v-icon class="mr-1" size="small">mdi-link-variant</v-icon>URL Manual</v-btn>
+        <v-btn value="manual"><v-icon class="mr-1" :icon="icons.link" size="small" />URL Manual</v-btn>
       </v-btn-toggle>
 
       <template v-if="sourceMode === 'github'">
@@ -49,7 +49,7 @@
 
           <template #item="{ item, props: itemProps }">
             <v-list-item v-bind="itemProps">
-              <template #prepend><v-icon :color="item.private ? 'warning' : 'success'" size="small">{{ item.private ? 'mdi-lock' : 'mdi-source-repository' }}</v-icon></template>
+              <template #prepend><v-icon :color="item.private ? 'warning' : 'success'" :icon="item.private ? icons.lock : 'mdi-source-repository'" size="small" /></template>
               <template #append><v-chip size="x-small" variant="outlined">{{ item.default_branch }}</v-chip></template>
             </v-list-item>
           </template>
@@ -66,7 +66,7 @@
           :loading="branchesLoading"
           no-data-text="Nenhuma branch encontrada"
           placeholder="Selecione um repositório primeiro"
-          prepend-inner-icon="mdi-source-branch"
+          :prepend-inner-icon="icons.gitBranch"
           variant="outlined"
         />
 
@@ -81,7 +81,7 @@
           density="comfortable"
           hide-details
           placeholder="https://github.com/user/repo.git"
-          prepend-inner-icon="mdi-link-variant"
+          :prepend-inner-icon="icons.link"
           variant="outlined"
         />
 
@@ -92,7 +92,7 @@
           density="comfortable"
           hide-details
           placeholder="main"
-          prepend-inner-icon="mdi-source-branch"
+          :prepend-inner-icon="icons.gitBranch"
           variant="outlined"
         />
 
@@ -104,6 +104,7 @@
 
 <script setup lang="ts">
   import type { GitRepo } from '@/modules/git/domain/models'
+  import { icons } from '@/shared/icons'
 
   defineProps<{
     repos: GitRepo[]

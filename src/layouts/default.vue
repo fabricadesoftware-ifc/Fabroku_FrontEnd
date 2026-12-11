@@ -1,8 +1,12 @@
 <template>
   <v-app>
     <v-app-bar v-if="mobile" density="comfortable" elevation="1">
-      <v-app-bar-nav-icon aria-label="Abrir menu" @click="drawer = !drawer" />
+      <v-app-bar-nav-icon aria-label="Abrir menu" :icon="icons.menu" @click="drawer = !drawer" />
       <v-app-bar-title>Fabroku</v-app-bar-title>
+
+      <template #append>
+        <ThemeMenu />
+      </template>
     </v-app-bar>
 
     <v-navigation-drawer
@@ -20,10 +24,11 @@
           >
             <UserAvatar
               :alt="authStore.user?.name || 'Usuario'"
+              data-openreplay-obscured
               :src="authStore.user?.avatar_url"
             />
 
-            <div class="ml-2">
+            <div class="ml-2" data-openreplay-obscured>
               <div class="text-subtitle-2 font-weight-medium text-capitalize">
                 {{ authStore.user?.name || "Usuário" }}
               </div>
@@ -32,14 +37,17 @@
 
           <v-spacer />
 
-          <AdminNotificationsBell v-if="authStore.user?.is_superuser" class="mt-3" />
+          <div class="d-flex align-center ga-1 mt-3">
+            <ThemeMenu v-if="!mobile" />
+            <AdminNotificationsBell v-if="authStore.user?.is_superuser" />
+          </div>
         </v-sheet>
 
         <v-list class="d-flex flex-column align-center px-2">
           <v-list-item
             class="menu-item"
             link
-            :prepend-icon="navIcon('/dashboard', 'mdi-view-dashboard', 'mdi-view-dashboard-outline')"
+            :prepend-icon="navIcon('/dashboard', icons.dashboardActive, icons.dashboard)"
             rounded="lg"
             title="Dashboard"
             to="/dashboard"
@@ -48,7 +56,7 @@
           <v-list-item
             class="menu-item"
             link
-            :prepend-icon="navIcon('/projects', 'mdi-folder', 'mdi-folder-outline')"
+            :prepend-icon="navIcon('/projects', icons.folderActive, icons.folder)"
             rounded="lg"
             title="Projetos"
             to="/projects"
@@ -58,7 +66,7 @@
             v-if="authStore.user?.is_superuser"
             class="menu-item"
             link
-            :prepend-icon="navIcon('/admin', 'mdi-shield-crown', 'mdi-shield-crown-outline')"
+            :prepend-icon="navIcon('/admin', icons.adminActive, icons.admin)"
             rounded="lg"
             title="Administração"
             to="/admin"
@@ -68,7 +76,7 @@
             class="menu-item"
             href="https://docs.fabroku.fabricadesoftware.ifc.edu.br"
             link
-            prepend-icon="mdi-book-open-variant-outline"
+            :prepend-icon="icons.docs"
             rel="noopener"
             rounded="lg"
             target="_blank"
@@ -82,8 +90,9 @@
       <v-list class="d-flex flex-column align-center px-2">
         <v-list-item
           class="menu-item logout-button"
+          data-kubai-trigger
           link
-          prepend-icon="mdi-logout"
+          :prepend-icon="icons.logout"
           rounded="lg"
           title="Sair"
           @click="handleLogout"
@@ -92,7 +101,14 @@
     </v-navigation-drawer>
 
     <v-main class="mt-4 mx-0">
-      <RouterView />
+      <!-- A div com :key garante um único elemento para a Transition, seja qual for a página. -->
+      <RouterView v-slot="{ Component, route: rota }">
+        <Transition mode="out-in" name="page">
+          <div :key="rota.path">
+            <component :is="Component" />
+          </div>
+        </Transition>
+      </RouterView>
     </v-main>
 
     <span aria-hidden="true" class="d-none">Peraza esteve aqui (;</span>
@@ -100,20 +116,26 @@
 </template>
 
 <script setup lang="ts">
+  import type { AppIcon } from '@/shared/icons'
   import { onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useDisplay } from 'vuetify'
   import AdminNotificationsBell from '@/components/admin/AdminNotificationsBell.vue'
+  import ThemeMenu from '@/components/ui/ThemeMenu.vue'
   import UserAvatar from '@/components/ui/UserAvatar.vue'
+  import { useThemeMode } from '@/composables/useThemeMode'
   import { useWebMcpTools } from '@/composables/useWebMcpTools'
+  import { icons } from '@/shared/icons'
   import { useAuthStore } from '@/stores'
   const authStore = useAuthStore()
   const { mobile } = useDisplay()
   const drawer = ref(!mobile.value)
   const route = useRoute()
+  // Fica aqui (e não só no menu) para o modo "seguir o sistema" valer mesmo com a gaveta fechada.
+  useThemeMode()
 
   // Ícone outline por padrão; a versão preenchida marca a seção ativa.
-  function navIcon (path: string, filled: string, outline: string): string {
+  function navIcon (path: string, filled: AppIcon, outline: AppIcon): AppIcon {
     return route.path === path || route.path.startsWith(`${path}/`) ? filled : outline
   }
   watch(() => route.fullPath, () => {

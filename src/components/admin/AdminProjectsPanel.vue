@@ -56,13 +56,13 @@
         <v-card class="h-100 d-flex flex-column">
           <v-card-title class="d-flex align-center justify-space-between">
             <div class="d-flex align-center text-truncate">
-              <v-icon class="mr-2" color="primary">mdi-folder</v-icon>
+              <v-icon class="mr-2" color="primary" :icon="icons.folder" />
               <span class="text-truncate">{{ project.name }}</span>
             </div>
 
             <v-chip
               :color="project.is_owner ? 'success' : 'grey'"
-              :prepend-icon="project.is_owner ? 'mdi-account-check' : 'mdi-account'"
+              :prepend-icon="project.is_owner ? icons.userCheck : icons.user"
               size="small"
             >
               {{ project.is_owner ? 'Meu' : 'Outro' }}
@@ -107,7 +107,7 @@
               variant="text"
               @click.stop="emit('delete-project', project)"
             >
-              <v-icon>mdi-delete</v-icon>
+              <v-icon :icon="icons.delete" />
               <v-tooltip activator="parent" location="top">Apagar projeto</v-tooltip>
             </v-btn>
           </v-card-actions>
@@ -116,7 +116,7 @@
 
       <v-col v-if="filteredProjects.length === 0" cols="12">
         <v-card class="text-center pa-8">
-          <v-icon class="mb-4" color="grey" size="64">mdi-folder-outline</v-icon>
+          <v-icon class="mb-4" color="grey" :icon="icons.folder" size="64" />
           <h3 class="text-h6 mb-2">Nenhum projeto encontrado</h3>
           <p class="text-grey">{{ emptyMessage }}</p>
         </v-card>
@@ -130,6 +130,7 @@
   import { computed, ref } from 'vue'
 
   import UserAvatar from '@/components/ui/UserAvatar.vue'
+  import { icons } from '@/shared/icons'
 
   type ProjectFilter = 'all' | 'mine' | 'others'
 

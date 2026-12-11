@@ -1,7 +1,7 @@
 <template>
   <v-card>
     <v-card-title class="d-flex align-center">
-      <v-icon class="mr-2">mdi-database</v-icon>
+      <v-icon class="mr-2" :icon="icons.database" />
       Uso de espaço dos bancos Postgres
       <v-btn v-if="loading" class="ml-2" icon size="small">
         <v-progress-circular indeterminate size="20" width="2" />
@@ -15,7 +15,7 @@
         variant="text"
         @click="emit('refresh')"
       >
-        <v-icon>mdi-refresh</v-icon>
+        <v-icon :icon="icons.restart" />
       </v-btn>
     </v-card-title>
 
@@ -30,27 +30,19 @@
             <tr>
               <th class="sortable-header" @click="sortBy('project_name')">
                 Projeto
-                <v-icon v-if="sortColumn === 'project_name'" size="small" class="ml-1">
-                  {{ sortDirection === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down' }}
-                </v-icon>
+                <v-icon v-if="sortColumn === 'project_name'" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" class="ml-1" />
               </th>
               <th class="sortable-header" @click="sortBy('app_name')">
                 App
-                <v-icon v-if="sortColumn === 'app_name'" size="small" class="ml-1">
-                  {{ sortDirection === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down' }}
-                </v-icon>
+                <v-icon v-if="sortColumn === 'app_name'" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" class="ml-1" />
               </th>
               <th class="sortable-header" @click="sortBy('service_name')">
                 Serviço
-                <v-icon v-if="sortColumn === 'service_name'" size="small" class="ml-1">
-                  {{ sortDirection === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down' }}
-                </v-icon>
+                <v-icon v-if="sortColumn === 'service_name'" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" class="ml-1" />
               </th>
               <th class="sortable-header text-right" @click="sortBy('size_bytes')">
                 Tamanho
-                <v-icon v-if="sortColumn === 'size_bytes'" size="small" class="ml-1">
-                  {{ sortDirection === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down' }}
-                </v-icon>
+                <v-icon v-if="sortColumn === 'size_bytes'" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" class="ml-1" />
               </th>
             </tr>
           </thead>
@@ -74,6 +66,7 @@
 <script setup lang="ts">
   import { ref, computed } from 'vue'
   import type { StorageUsage } from '@/modules/administration/domain/models'
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     error: string | null

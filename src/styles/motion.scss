@@ -1,0 +1,98 @@
+/**
+ * src/styles/motion.scss
+ *
+ * Micro-animações do app inteiro: troca de página, entrada escalonada de listas e
+ * status em andamento. Tudo curto (≤ 300 ms) e desligado com prefers-reduced-motion.
+ */
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// Troca de página (<Transition name="page"> no layout). Sai rápido, entra subindo um pouco.
+.page-enter-active {
+  transition: opacity 0.2s $ease-out, transform 0.2s $ease-out;
+}
+
+.page-leave-active {
+  transition: opacity 0.1s ease-in;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+// Entrada escalonada: cada item com style="--i: <índice>" entra 35 ms depois do anterior.
+// O atraso para no 10º item, para listas longas não demorarem a aparecer.
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.stagger-item {
+  animation: fade-up 0.32s $ease-out both;
+  animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+}
+
+// Status em andamento (deploy, reinício...): o ícone pulsa enquanto o processo roda.
+@keyframes status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.status-icon--pulse {
+  animation: status-pulse 1.4s ease-in-out infinite;
+}
+
+// Quando o status muda, o ícone novo entra com um "pop" (o v-icon é recriado pela :key).
+@keyframes status-pop {
+  from {
+    transform: scale(0.6);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+.status-icon {
+  animation: status-pop 0.28s $ease-out;
+}
+
+.status-icon.status-icon--pulse {
+  animation: status-pop 0.28s $ease-out, status-pulse 1.4s ease-in-out 0.28s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+
+  .page-enter-from {
+    transform: none;
+  }
+
+  .stagger-item,
+  .status-icon,
+  .status-icon--pulse,
+  .status-icon.status-icon--pulse {
+    animation: none;
+  }
+}

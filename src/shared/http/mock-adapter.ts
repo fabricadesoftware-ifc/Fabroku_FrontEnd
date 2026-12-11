@@ -11,9 +11,9 @@ const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
 
 const me = {
   id: 1,
-  username: 'danielhinsching',
-  email: 'daniel@exemplo.com',
-  name: 'Daniel Hinsching',
+  username: 'jonatasperaza',
+  email: 'jonatasperaza@exemplo.com',
+  name: 'jonatasperaza',
   avatar_url: null,
   is_superuser: true,
   is_fabric: true,
@@ -221,7 +221,7 @@ const routes: Array<[string, RegExp, Handler]> = [
   }],
   ['POST', /^\/apps\/apps\/(\d+)\/run_command\/$/, () => ({ status: 'accepted', message: 'Tarefa enfileirada', task_id: 'task-demo' })],
   ['GET', /^\/apps\/apps\/(\d+)\/allowed_commands\/$/, () => ({ commands: ['python manage.py migrate', 'python manage.py createsuperuser'], prefixes: ['python manage.py'] })],
-  ['GET', /^\/apps\/apps\/(\d+)\/last_commit\/$/, () => ({ sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', sha_short: 'a1b2c3d', message: 'feat: nova tela de dashboard', author: 'Daniel Hinsching', date: ago(45), url: 'https://github.com/exemplo/portal-api/commit/a1b2c3d' })],
+  ['GET', /^\/apps\/apps\/(\d+)\/last_commit\/$/, () => ({ sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', sha_short: 'a1b2c3d', message: 'feat: nova tela de dashboard', author: 'jonatasperaza', date: ago(45), url: 'https://github.com/exemplo/portal-api/commit/a1b2c3d' })],
   ['GET', /^\/apps\/services\/$/, c => page(c.params?.project ? services.filter(s => String(s.project) === String(c.params.project)) : services)],
   ['POST', /^\/apps\/services\/$/, c => ({ ...services[0], ...JSON.parse(c.data ?? '{}'), id: 99, task_id: 'task-demo' })],
   ['GET', /^\/apps\/services\/(\d+)\/get_service_status\/$/, () => ({ task_id: 'task-demo', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' })],

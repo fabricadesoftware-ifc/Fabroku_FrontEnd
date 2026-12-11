@@ -175,7 +175,9 @@ export const mockAdapter: AxiosAdapter = async config => {
     const match = m === method ? url.match(regex) : null
     if (match) {
       await new Promise(resolve => setTimeout(resolve, mockDelay()))
-      return { data: handler(config, match), status: 200, statusText: 'OK', headers: {}, config }
+      // Clona, como num HTTP de verdade: devolver o objeto do mock deixaria a store
+      // apontando para ele, e mudanças feitas aqui não disparariam a reatividade.
+      return { data: structuredClone(handler(config, match)), status: 200, statusText: 'OK', headers: {}, config }
     }
   }
   console.warn('[mock] rota sem mock:', method, url)

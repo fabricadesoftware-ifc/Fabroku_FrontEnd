@@ -11,6 +11,7 @@
 import type { KubaiIconComponent, KubaiIconProps } from 'kubai-icons-vue'
 import type { FunctionalComponent } from 'vue'
 import AppWindow from 'kubai-icons-vue/line/icons/app-window'
+import Archive from 'kubai-icons-vue/line/icons/archive'
 import ArrowDown from 'kubai-icons-vue/line/icons/arrow-down'
 import ArrowLeft from 'kubai-icons-vue/line/icons/arrow-left'
 import ArrowUp from 'kubai-icons-vue/line/icons/arrow-up'
@@ -33,6 +34,7 @@ import DatabasePlus from 'kubai-icons-vue/line/icons/database-plus'
 import ExternalLink from 'kubai-icons-vue/line/icons/external-link'
 import FileInput from 'kubai-icons-vue/line/icons/file-input'
 import FileUp from 'kubai-icons-vue/line/icons/file-up'
+import Flame from 'kubai-icons-vue/line/icons/flame'
 import Folder from 'kubai-icons-vue/line/icons/folder'
 import Folders from 'kubai-icons-vue/line/icons/folders'
 import GitBranch from 'kubai-icons-vue/line/icons/git-branch'
@@ -53,9 +55,11 @@ import Menu from 'kubai-icons-vue/line/icons/menu'
 import Minus from 'kubai-icons-vue/line/icons/minus'
 import Monitor from 'kubai-icons-vue/line/icons/monitor'
 import Moon from 'kubai-icons-vue/line/icons/moon'
+import MoreVertical from 'kubai-icons-vue/line/icons/more-vertical'
 import Pencil from 'kubai-icons-vue/line/icons/pencil'
 import Play from 'kubai-icons-vue/line/icons/play'
 import Plus from 'kubai-icons-vue/line/icons/plus'
+import Rabbit from 'kubai-icons-vue/line/icons/rabbit'
 import Rocket from 'kubai-icons-vue/line/icons/rocket'
 import RotateCw from 'kubai-icons-vue/line/icons/rotate-cw'
 import Save from 'kubai-icons-vue/line/icons/save'
@@ -143,6 +147,10 @@ export const icons = {
   gitBranch: kubai(GitBranch),
   gitCommit: kubai(GitCommit),
   globe: kubai(Globe),
+  more: kubai(MoreVertical),
+  redis: kubai(Flame),
+  rabbit: kubai(Rabbit),
+  bucket: kubai(Archive),
   layers: kubai(Layers),
   minus: kubai(Minus),
   cpu: kubai(Cpu),

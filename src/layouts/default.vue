@@ -15,89 +15,87 @@
       :permanent="!mobile"
       :temporary="mobile"
     >
-      <div>
-        <v-sheet class="d-flex align-center pr-5" elevation="0">
-          <v-card
-            class="d-flex align-center px-4 py-2 mt-3"
-            elevation="0"
-            rounded="lg"
-          >
-            <UserAvatar
-              :alt="authStore.user?.name || 'Usuario'"
-              data-openreplay-obscured
-              :src="authStore.user?.avatar_url"
-            />
+      <div class="sidebar-brand">
+        <RouterLink class="sidebar-brand__link" to="/dashboard">
+          <img alt="" class="sidebar-brand__logo" src="/favicon.svg">
+          <span class="sidebar-brand__name">Fabroku</span>
+        </RouterLink>
 
-            <div class="ml-2" data-openreplay-obscured>
-              <div class="text-subtitle-2 font-weight-medium text-capitalize">
-                {{ authStore.user?.name || "Usuário" }}
-              </div>
-            </div>
-          </v-card>
-
-          <v-spacer />
-
-          <div class="d-flex align-center ga-1 mt-3">
-            <ThemeMenu v-if="!mobile" />
-            <AdminNotificationsBell v-if="authStore.user?.is_superuser" />
-          </div>
-        </v-sheet>
-
-        <v-list class="d-flex flex-column align-center px-2">
-          <v-list-item
-            class="menu-item"
-            link
-            :prepend-icon="navIcon('/dashboard', icons.dashboardActive, icons.dashboard)"
-            rounded="lg"
-            title="Dashboard"
-            to="/dashboard"
-          />
-
-          <v-list-item
-            class="menu-item"
-            link
-            :prepend-icon="navIcon('/projects', icons.folderActive, icons.folder)"
-            rounded="lg"
-            title="Projetos"
-            to="/projects"
-          />
-
-          <v-list-item
-            v-if="authStore.user?.is_superuser"
-            class="menu-item"
-            link
-            :prepend-icon="navIcon('/admin', icons.adminActive, icons.admin)"
-            rounded="lg"
-            title="Administração"
-            to="/admin"
-          />
-
-          <v-list-item
-            class="menu-item"
-            href="https://docs.fabroku.fabricadesoftware.ifc.edu.br"
-            link
-            :prepend-icon="icons.docs"
-            rel="noopener"
-            rounded="lg"
-            target="_blank"
-            title="Documentação"
-          />
-        </v-list>
+        <div class="d-flex align-center">
+          <ThemeMenu v-if="!mobile" />
+          <AdminNotificationsBell v-if="authStore.user?.is_superuser" />
+        </div>
       </div>
+
+      <v-list class="sidebar-nav" density="comfortable" nav>
+        <v-list-item
+          :prepend-icon="navIcon('/dashboard', icons.dashboardActive, icons.dashboard)"
+          rounded="lg"
+          title="Dashboard"
+          to="/dashboard"
+        />
+
+        <v-list-item
+          :prepend-icon="navIcon('/projects', icons.folderActive, icons.folder)"
+          rounded="lg"
+          title="Projetos"
+          to="/projects"
+        />
+
+        <v-list-item
+          v-if="authStore.user?.is_superuser"
+          :prepend-icon="navIcon('/admin', icons.adminActive, icons.admin)"
+          rounded="lg"
+          title="Administração"
+          to="/admin"
+        />
+
+        <v-list-item
+          href="https://docs.fabroku.fabricadesoftware.ifc.edu.br"
+          :prepend-icon="icons.docs"
+          rel="noopener"
+          rounded="lg"
+          target="_blank"
+          title="Documentação"
+        >
+          <template #append>
+            <v-icon class="sidebar-nav__external" :icon="icons.openExternal" size="14" />
+          </template>
+        </v-list-item>
+      </v-list>
 
       <v-spacer />
 
-      <v-list class="d-flex flex-column align-center px-2">
-        <v-list-item
-          class="menu-item logout-button"
-          data-kubai-trigger
-          link
-          :prepend-icon="icons.logout"
-          rounded="lg"
-          title="Sair"
-          @click="handleLogout"
+      <div class="sidebar-user">
+        <UserAvatar
+          :alt="authStore.user?.name || 'Usuário'"
+          data-openreplay-obscured
+          size="36"
+          :src="authStore.user?.avatar_url"
         />
-      </v-list>
+
+        <div class="sidebar-user__info" data-openreplay-obscured>
+          <div class="sidebar-user__name" :title="authStore.user?.name ?? undefined">
+            {{ authStore.user?.name || "Usuário" }}
+          </div>
+        </div>
+
+        <v-tooltip location="top" text="Sair">
+          <template #activator="{ props: tooltipProps }">
+            <v-btn
+              v-bind="tooltipProps"
+              aria-label="Sair"
+              class="sidebar-user__logout"
+              data-kubai-trigger
+              density="comfortable"
+              :icon="icons.logout"
+              size="small"
+              variant="text"
+              @click="handleLogout"
+            />
+          </template>
+        </v-tooltip>
+      </div>
     </v-navigation-drawer>
 
     <v-main class="mt-4 mx-0">
@@ -180,27 +178,109 @@
   height: 100%;
 }
 
-.menu-item {
-  width: 100%;
-  margin-bottom: 12px;
-  height: 10px;
+.sidebar-brand {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 12px 8px 20px;
 }
 
-/* Reduz a margem do ícone */
-.menu-item :deep(.v-list-item__spacer) {
-  width: 16px !important;
+.sidebar-brand__link {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  gap: 10px;
+  text-decoration: none;
 }
 
-/* Estilo do botão de logout */
-.logout-button {
-  transition: background-color 0.15s ease-out;
+.sidebar-brand__logo {
+  height: 28px;
+  width: 28px;
 }
 
-.logout-button:hover {
-  background-color: rgba(244, 67, 54, 0.1);
+.sidebar-brand__name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.logout-button :deep(.v-list-item-title) {
-  color: rgb(244, 67, 54);
+.sidebar-nav {
+  padding: 8px 12px;
+}
+
+.sidebar-nav :deep(.v-list-item) {
+  color: rgba(var(--v-theme-on-surface), 0.68);
+  margin-bottom: 2px;
+  transition: color 0.15s ease-out;
+}
+
+.sidebar-nav :deep(.v-list-item:hover) {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.sidebar-nav :deep(.v-list-item__spacer) {
+  width: 14px !important;
+}
+
+.sidebar-nav :deep(.v-list-item-title) {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* Ativo: fundo tingido com a cor da marca e uma barra à esquerda. */
+.sidebar-nav :deep(.v-list-item--active) {
+  background-color: rgba(var(--v-theme-primary), 0.16);
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.sidebar-nav :deep(.v-list-item--active > .v-list-item__overlay) {
+  opacity: 0;
+}
+
+.sidebar-nav :deep(.v-list-item--active)::after {
+  background: rgb(var(--v-theme-primary));
+  border-radius: 0 3px 3px 0;
+  content: '';
+  height: 18px;
+  left: 0;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+}
+
+.sidebar-nav__external {
+  opacity: 0.6;
+}
+
+.sidebar-user {
+  align-items: center;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  display: flex;
+  gap: 12px;
+  padding: 14px 12px 14px 20px;
+}
+
+.sidebar-user__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-user__name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-user__logout {
+  color: rgba(var(--v-theme-on-surface), 0.6);
+  transition: color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.sidebar-user__logout:hover {
+  background-color: rgba(var(--v-theme-error), 0.12);
+  color: rgb(var(--v-theme-error));
 }
 </style>

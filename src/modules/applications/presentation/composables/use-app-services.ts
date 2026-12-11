@@ -1,9 +1,12 @@
 import type { ServiceRepository } from '@/modules/services/application/ports/service-repository'
 import type { Service, ServiceType } from '@/modules/services/domain/models'
 
-import { ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 
 import { getHttpErrorData } from '@/shared/errors/http-error'
+
+/** A criação rodou no servidor e falhou (a mensagem já aparece na linha do serviço). */
+export class ServiceProvisioningFailed extends Error {}
 
 interface AppServicesOptions {
   serviceRepository: ServiceRepository
@@ -21,6 +24,14 @@ export function useAppServices (options: AppServicesOptions) {
   const deletingId = ref<number | null>(null)
   const error = ref('')
   const linkError = ref('')
+  // Mensagem de falha da criação, por id do serviço (a criação roda no servidor).
+  const failures = ref<Record<number, string>>({})
+  // Uma vigia por serviço em criação: sobrevive a recarregar a página, porque nasce do fetch().
+  const watchers = new Map<number, Promise<boolean>>()
+  let disposed = false
+  onScopeDispose(() => {
+    disposed = true
+  })
 
   async function fetch () {
     const appId = options.appId()
@@ -30,9 +41,57 @@ export function useAppServices (options: AppServicesOptions) {
     try {
       const response = await options.serviceRepository.getByApp(appId)
       services.value = response.results
+      for (const service of response.results) {
+        if (service.id && isProvisioning(service)) {
+          watchProvisioning(service.id)
+        }
+      }
     } catch (error_) {
       console.error('Erro ao buscar serviços:', error_)
     }
+  }
+
+  /** Serviço ainda sendo criado no servidor: sem contêiner e com a task de criação. */
+  function isProvisioning (service: Service) {
+    return !service.container_name && Boolean(service.task_id)
+  }
+
+  function sleep (milliseconds: number) {
+    return new Promise(resolve => setTimeout(resolve, milliseconds))
+  }
+
+  /** Acompanha a criação até terminar. true = pronto, false = falhou. */
+  function watchProvisioning (serviceId: number): Promise<boolean> {
+    const existing = watchers.get(serviceId)
+    if (existing) {
+      return existing
+    }
+    if (failures.value[serviceId]) {
+      return Promise.resolve(false)
+    }
+
+    const watcher = (async () => {
+      while (!disposed) {
+        try {
+          const status = await options.serviceRepository.getStatus(serviceId)
+          if (status.state === 'SUCCESS') {
+            await fetch()
+            return true
+          }
+          if (status.state === 'FAILURE') {
+            failures.value = { ...failures.value, [serviceId]: status.status || 'A criação do serviço falhou.' }
+            return false
+          }
+        } catch (error_) {
+          console.error('Erro ao consultar a criação do serviço:', error_)
+        }
+        await sleep(3000)
+      }
+      return false
+    })()
+    watchers.set(serviceId, watcher)
+    void watcher.finally(() => watchers.delete(serviceId))
+    return watcher
   }
 
   function isReady (service: Service) {
@@ -87,11 +146,18 @@ export function useAppServices (options: AppServicesOptions) {
     error.value = ''
     try {
       const result = await options.serviceRepository.create({ app: appId, service_type: serviceType })
-      await options.waitForTask(result.task_id ?? undefined)
+      // O serviço já entra na lista como "Criando…"; a criação continua no servidor
+      // mesmo se a página fechar, e o fetch() de quem voltar retoma o acompanhamento.
       await fetch()
+      creating.value = false
+      if (result.id && !(await watchProvisioning(result.id))) {
+        throw new ServiceProvisioningFailed(failures.value[result.id] ?? 'A criação do serviço falhou.')
+      }
       return result
     } catch (error_) {
-      error.value = formatError(error_, 'Não foi possível criar o banco de dados. Tente novamente.')
+      if (!(error_ instanceof ServiceProvisioningFailed)) {
+        error.value = formatError(error_, 'Não foi possível criar o banco de dados. Tente novamente.')
+      }
       throw error_
     } finally {
       creating.value = false
@@ -143,6 +209,8 @@ export function useAppServices (options: AppServicesOptions) {
   }
 
   async function remove (serviceId: number) {
+    const { [serviceId]: _removida, ...restantes } = failures.value
+    failures.value = restantes
     deletingId.value = serviceId
     try {
       const result = await options.serviceRepository.remove(serviceId)
@@ -163,6 +231,7 @@ export function useAppServices (options: AppServicesOptions) {
     deletingId,
     error,
     linkError,
+    failures,
     fetch,
     createDatabase,
     openLinkOptions,
@@ -170,6 +239,7 @@ export function useAppServices (options: AppServicesOptions) {
     unlink,
     remove,
     isReady,
+    isProvisioning,
     formatOption,
     formatError,
   }

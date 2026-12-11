@@ -3,7 +3,7 @@
     <template #activator="{ props: menuProps }">
       <v-btn
         v-bind="menuProps"
-        :aria-label="`Preferências (tema: ${atual.label})`"
+        :aria-label="`Tema: ${atual.label}`"
         density="comfortable"
         :icon="atual.icon"
         size="small"
@@ -11,7 +11,7 @@
       />
     </template>
 
-    <v-list density="compact" min-width="220" nav rounded="lg">
+    <v-list density="compact" min-width="200" nav rounded="lg">
       <v-list-subheader>Tema</v-list-subheader>
 
       <v-list-item
@@ -28,28 +28,6 @@
           <v-icon :icon="icons.check" size="18" />
         </template>
       </v-list-item>
-
-      <v-divider class="my-1" />
-      <v-list-subheader>Deploy</v-list-subheader>
-
-      <v-list-item
-        :prepend-icon="somAoConcluir ? icons.soundOn : icons.soundOff"
-        rounded="lg"
-        title="Som ao concluir"
-        @click="somAoConcluir = !somAoConcluir"
-      >
-        <template #append>
-          <v-switch
-            color="primary"
-            density="compact"
-            hide-details
-            inset
-            :model-value="somAoConcluir"
-            tabindex="-1"
-            @click.stop="somAoConcluir = !somAoConcluir"
-          />
-        </template>
-      </v-list-item>
     </v-list>
   </v-menu>
 </template>
@@ -59,11 +37,9 @@
   import type { AppIcon } from '@/shared/icons'
   import { computed } from 'vue'
   import { useThemeMode } from '@/composables/useThemeMode'
-  import { useCelebrationPrefs } from '@/shared/composables/useCelebrationPrefs'
   import { icons } from '@/shared/icons'
 
   const { mode } = useThemeMode()
-  const { somAoConcluir } = useCelebrationPrefs()
 
   const opcoes: { value: ThemeMode, icon: AppIcon, label: string }[] = [
     { value: 'light', icon: icons.sun, label: 'Claro' },

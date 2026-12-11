@@ -11,13 +11,10 @@
 
 <script setup lang="ts">
   import { watch } from 'vue'
-  import { tocarSucesso } from '@/shared/celebration/chime'
   import { soltarConfete } from '@/shared/celebration/confetti'
-  import { useCelebrationPrefs } from '@/shared/composables/useCelebrationPrefs'
   import { useDeployCelebration } from '@/shared/composables/useDeployCelebration'
 
   const { atual } = useDeployCelebration()
-  const { somAoConcluir } = useCelebrationPrefs()
 
   // Cores do tema atual, lidas das variáveis do Vuetify ("r,g,b").
   function coresDoTema () {
@@ -36,7 +33,6 @@
     const x = alvo ? alvo.left + alvo.width / 2 : window.innerWidth / 2
     const y = alvo ? alvo.top + alvo.height / 2 : window.innerHeight / 3
     soltarConfete(x, y, coresDoTema())
-    if (somAoConcluir.value) tocarSucesso()
   })
 </script>
 

@@ -101,9 +101,6 @@
     <v-card-title>Acesso Rápido</v-card-title>
 
     <v-card-text>
-      <p v-if="destacarAbrir" class="text-caption text-success mb-2">
-        Deploy concluído: o app já está no ar.
-      </p>
 
       <v-btn
         block

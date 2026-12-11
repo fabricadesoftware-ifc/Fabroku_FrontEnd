@@ -23,13 +23,7 @@
         >
           <h2 class="project-name-text">{{ currentProject.name }}</h2>
 
-          <v-icon
-            class="project-name-icon"
-            :color="savingProjectName ? 'primary' : undefined"
-            size="18"
-          >
-            {{ savingProjectName ? "mdi-loading mdi-spin" : "mdi-pencil-outline" }}
-          </v-icon>
+          <v-icon class="project-name-icon" :color="savingProjectName ? 'primary' : undefined" :icon="savingProjectName ? 'mdi-loading mdi-spin' : icons.edit" size="18" />
         </button>
 
         <v-text-field
@@ -127,12 +121,11 @@
               v-if="fixedMember"
               class="mb-3"
               color="primary"
-              prepend-icon="mdi-account-check"
+              :prepend-icon="icons.userCheck"
               variant="tonal"
             >
               <UserAvatar
                 :alt="formatUserName(fixedMember)"
-                icon-size="small"
                 size="24"
                 :src="fixedMember.avatar_url"
                 start
@@ -163,7 +156,6 @@
                 <v-chip v-bind="chipProps">
                   <UserAvatar
                     :alt="formatUserName(getUserSlotItem(item))"
-                    icon-size="small"
                     size="24"
                     :src="getUserSlotItem(item).avatar_url"
                     start
@@ -242,7 +234,7 @@
         <div class="d-flex ga-2">
           <v-btn
             color="primary"
-            prepend-icon="mdi-database"
+            :prepend-icon="icons.database"
             :to="`/projects/${projectId}/services`"
           >
             Servicos
@@ -268,9 +260,7 @@
             @click="$router.push(`/projects/${projectId}/${app.id}`)"
           >
             <v-card-title class="d-flex align-center">
-              <v-icon class="mr-2" :color="getStatusColor(app.status)">
-                {{ getStatusIcon(app.status) }}
-              </v-icon>
+              <v-icon class="mr-2" :color="getStatusColor(app.status)" :icon="getStatusIcon(app.status)" />
               {{ app.name }}
             </v-card-title>
 
@@ -300,11 +290,7 @@
 
         <v-col v-if="projectApps.length === 0" cols="12">
           <v-card class="text-center pa-8">
-            <v-icon
-              class="mb-4"
-              color="grey"
-              size="64"
-            >mdi-application-outline</v-icon>
+            <v-icon class="mb-4" color="grey" :icon="icons.appWindow" size="64" />
 
             <h3 class="text-h6 mb-2">Nenhum app neste projeto</h3>
             <p class="text-grey mb-4">Crie seu primeiro app para comecar</p>

@@ -90,6 +90,7 @@
       <v-list class="d-flex flex-column align-center px-2">
         <v-list-item
           class="menu-item logout-button"
+          data-kubai-trigger
           link
           :prepend-icon="icons.logout"
           rounded="lg"

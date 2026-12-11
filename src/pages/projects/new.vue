@@ -32,11 +32,10 @@
           class="mb-3"
           color="primary"
           data-openreplay-obscured
-          prepend-icon="mdi-account-check"
+          :prepend-icon="icons.userCheck"
         >
           <UserAvatar
             :alt="authStore.user.name || authStore.user.email"
-            icon-size="small"
             size="24"
             :src="authStore.user.avatar_url"
             start
@@ -73,7 +72,6 @@
             <v-chip v-bind="chipProps">
               <UserAvatar
                 :alt="formatUserName(getUserSlotItem(item))"
-                icon-size="small"
                 size="24"
                 :src="getUserSlotItem(item).avatar_url"
                 start

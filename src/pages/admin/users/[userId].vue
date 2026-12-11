@@ -30,7 +30,7 @@
                 color="warning"
                 size="small"
               >
-                <v-icon size="14" start>mdi-shield-crown</v-icon>
+                <v-icon :icon="icons.admin" size="14" start />
                 Administrador
               </v-chip>
 
@@ -39,7 +39,7 @@
                 color="info"
                 size="small"
               >
-                <v-icon size="14" start>mdi-account-hard-hat</v-icon>
+                <v-icon :icon="icons.hardHat" size="14" start />
                 Usuário Privilegiado
               </v-chip>
 
@@ -113,7 +113,7 @@
         <v-col cols="12" md="6">
           <v-card class="h-100">
             <v-card-title>
-              <v-icon class="mr-2">mdi-information-outline</v-icon>
+              <v-icon class="mr-2" :icon="icons.info" />
               Informações do Sistema
             </v-card-title>
 
@@ -144,7 +144,7 @@
       <div class="mt-6">
         <div class="d-flex justify-space-between align-center mb-4">
           <h2 class="text-h5">
-            <v-icon class="mr-2">mdi-folder-multiple</v-icon>
+            <v-icon class="mr-2" :icon="icons.folders" />
             Projetos do Usuário
           </h2>
 
@@ -160,7 +160,7 @@
             <v-card class="h-100 d-flex flex-column" hover @click="navigateToProject(project.id!)">
               <v-card-title class="d-flex align-center justify-space-between">
                 <div class="d-flex align-center text-truncate">
-                  <v-icon class="mr-2" color="primary">mdi-folder</v-icon>
+                  <v-icon class="mr-2" color="primary" :icon="icons.folder" />
                   <span class="text-truncate">{{ project.name }}</span>
                 </div>
 
@@ -210,7 +210,7 @@
         </v-row>
 
         <v-card v-else class="text-center pa-8">
-          <v-icon class="mb-4" color="grey" size="64">mdi-folder-outline</v-icon>
+          <v-icon class="mb-4" color="grey" :icon="icons.folder" size="64" />
           <h3 class="text-h6 mb-2">Nenhum projeto encontrado</h3>
           <p class="text-grey">Este usuário não participa de nenhum projeto</p>
         </v-card>
@@ -219,7 +219,7 @@
       <div class="mt-6">
         <div class="d-flex justify-space-between align-center mb-4">
           <h2 class="text-h5">
-            <v-icon class="mr-2">mdi-application</v-icon>
+            <v-icon class="mr-2" :icon="icons.appWindow" />
             Apps do Usuário
           </h2>
 
@@ -235,9 +235,7 @@
             <v-card class="h-100 d-flex flex-column">
               <v-card-title class="d-flex align-center justify-space-between">
                 <div class="d-flex align-center">
-                  <v-icon class="mr-2" :color="getStatusColor(app.status)">
-                    {{ getStatusIcon(app.status) }}
-                  </v-icon>
+                  <v-icon class="mr-2" :color="getStatusColor(app.status)" :icon="getStatusIcon(app.status)" />
 
                   <span class="text-truncate">{{ app.name }}</span>
                 </div>
@@ -271,7 +269,7 @@
         </v-row>
 
         <v-card v-else class="text-center pa-8">
-          <v-icon class="mb-4" color="grey" size="64">mdi-application-outline</v-icon>
+          <v-icon class="mb-4" color="grey" :icon="icons.appWindow" size="64" />
           <h3 class="text-h6 mb-2">Nenhum app encontrado</h3>
           <p class="text-grey">Este usuário não possui apps</p>
         </v-card>

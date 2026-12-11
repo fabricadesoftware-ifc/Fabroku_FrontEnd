@@ -13,7 +13,7 @@
           <v-card-text>
             <div class="d-flex align-center justify-space-between mb-2">
               <div class="d-flex align-center">
-                <v-icon class="mr-2" color="primary">mdi-application</v-icon>
+                <v-icon class="mr-2" color="primary" :icon="icons.appWindow" />
                 <span class="text-subtitle-1 font-weight-medium">Apps</span>
               </div>
 
@@ -50,7 +50,7 @@
           <v-card-text>
             <div class="d-flex align-center justify-space-between mb-2">
               <div class="d-flex align-center">
-                <v-icon class="mr-2" color="secondary">mdi-database</v-icon>
+                <v-icon class="mr-2" color="secondary" :icon="icons.database" />
                 <span class="text-subtitle-1 font-weight-medium">Serviços</span>
               </div>
 
@@ -107,7 +107,7 @@
               :to="`/projects/${project.id}`"
             >
               <template #prepend>
-                <v-icon>mdi-folder</v-icon>
+                <v-icon :icon="icons.folder" />
               </template>
 
               <v-list-item-title>{{ project.name }}</v-list-item-title>
@@ -119,7 +119,7 @@
           </v-list>
 
           <v-card-text v-else class="text-center text-grey">
-            <v-icon class="mb-2" size="48">mdi-folder-outline</v-icon>
+            <v-icon class="mb-2" :icon="icons.folder" size="48" />
             <p>Nenhum projeto ainda</p>
 
             <v-btn class="mt-2" color="primary" to="/projects">
@@ -141,9 +141,7 @@
               :to="`/projects/${app.project}/${app.id}`"
             >
               <template #prepend>
-                <v-icon :color="getStatusColor(app.status)">
-                  {{ getStatusIcon(app.status) }}
-                </v-icon>
+                <v-icon :color="getStatusColor(app.status)" :icon="getStatusIcon(app.status)" />
               </template>
 
               <v-list-item-title>{{ app.name }}</v-list-item-title>
@@ -153,7 +151,7 @@
               </v-list-item-subtitle>
 
               <v-list-item-subtitle v-if="app.last_commit_sha" class="text-caption">
-                <v-icon class="mr-1" color="primary" size="12">mdi-source-commit</v-icon>
+                <v-icon class="mr-1" color="primary" :icon="icons.gitCommit" size="12" />
                 {{ app.last_commit_sha.slice(0, 7) }}
               </v-list-item-subtitle>
 
@@ -166,7 +164,7 @@
           </v-list>
 
           <v-card-text v-else class="text-center text-grey">
-            <v-icon class="mb-2" size="48">mdi-application-outline</v-icon>
+            <v-icon class="mb-2" :icon="icons.appWindow" size="48" />
             <p>Nenhum app ainda</p>
           </v-card-text>
         </v-card>
@@ -182,13 +180,12 @@
 
 <script setup lang="ts">
   import type { GitRepo } from '@/modules/git/domain/models'
-
   import { computed, onMounted, ref } from 'vue'
   import { useRouter } from 'vue-router'
-
   import RepoSelector from '@/components/git/RepoSelector.vue'
   import { GetMyQuota } from '@/modules/administration'
   import { adminUserRepository } from '@/modules/administration/infrastructure/http/administration-repositories'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useProjectStore } from '@/stores'
   import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
 

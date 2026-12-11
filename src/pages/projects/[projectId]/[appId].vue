@@ -14,13 +14,7 @@
     <template v-if="appStore.currentApp">
       <div class="d-flex align-center justify-space-between mb-4">
         <div class="d-flex align-center">
-          <v-icon
-            class="mr-3"
-            :color="getStatusColor(appStore.currentApp.status)"
-            size="32"
-          >
-            {{ getStatusIcon(appStore.currentApp.status) }}
-          </v-icon>
+          <v-icon class="mr-3" :color="getStatusColor(appStore.currentApp.status)" :icon="getStatusIcon(appStore.currentApp.status)" size="32" />
 
           <div>
             <h1 class="text-h4">{{ appStore.currentApp.name }}</h1>

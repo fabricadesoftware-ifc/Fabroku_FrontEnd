@@ -5,6 +5,9 @@
  * Para exibição nos chips usamos capitalização legível ("Running", "Stopped").
  */
 
+import type { AppIcon } from '@/shared/icons'
+import { icons } from '@/shared/icons'
+
 const STATUS_COLORS: Record<string, string> = {
   RUNNING: 'success',
   STOPPED: 'grey',
@@ -17,16 +20,17 @@ const STATUS_COLORS: Record<string, string> = {
   FAILED: 'error',
 }
 
-const STATUS_ICONS: Record<string, string> = {
-  RUNNING: 'mdi-check-circle',
-  STOPPED: 'mdi-stop-circle',
-  ERROR: 'mdi-alert-circle',
+// Ícones Kubai; STARTING e DELETING seguem no MDI (spinner e lixeira com relógio não têm par no Kubai).
+const STATUS_ICONS: Record<string, AppIcon | string> = {
+  RUNNING: icons.circleCheck,
+  STOPPED: icons.circleStop,
+  ERROR: icons.circleAlert,
   STARTING: 'mdi-loading',
   DELETING: 'mdi-delete-clock',
-  STOPPING: 'mdi-stop-circle',
-  RESTARTING: 'mdi-restart',
-  DEPLOYING: 'mdi-rocket-launch',
-  FAILED: 'mdi-alert-circle',
+  STOPPING: icons.circleStop,
+  RESTARTING: icons.restart,
+  DEPLOYING: icons.deploy,
+  FAILED: icons.circleAlert,
 }
 
 /**
@@ -37,10 +41,10 @@ export function getStatusColor (status?: string): string {
 }
 
 /**
- * Retorna o ícone MDI para um dado status.
+ * Retorna o ícone (Kubai ou MDI) para um dado status.
  */
-export function getStatusIcon (status?: string): string {
-  return STATUS_ICONS[(status || 'STOPPED').toUpperCase()] || 'mdi-circle'
+export function getStatusIcon (status?: string): AppIcon | string {
+  return STATUS_ICONS[(status || 'STOPPED').toUpperCase()] || icons.circle
 }
 
 /**

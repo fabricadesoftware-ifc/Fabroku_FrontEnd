@@ -21,8 +21,8 @@
             :color="projectStore.currentProject.is_owner ? 'success' : 'grey'"
             :prepend-icon="
               projectStore.currentProject.is_owner
-                ? 'mdi-account-check'
-                : 'mdi-account'
+                ? icons.userCheck
+                : icons.user
             "
             size="small"
           >
@@ -88,16 +88,14 @@
           >
             <v-card-title class="d-flex align-center justify-space-between">
               <div class="d-flex align-center">
-                <v-icon class="mr-2" :color="getStatusColor(app.status)">
-                  {{ getStatusIcon(app.status) }}
-                </v-icon>
+                <v-icon class="mr-2" :color="getStatusColor(app.status)" :icon="getStatusIcon(app.status)" />
                 {{ app.name }}
               </div>
 
               <v-chip
                 :color="app.is_owner ? 'success' : 'grey'"
                 :prepend-icon="
-                  app.is_owner ? 'mdi-account-check' : 'mdi-account'
+                  app.is_owner ? icons.userCheck : icons.user
                 "
                 size="x-small"
               >
@@ -131,11 +129,7 @@
 
         <v-col v-if="projectApps.length === 0" cols="12">
           <v-card class="text-center pa-8">
-            <v-icon
-              class="mb-4"
-              color="grey"
-              size="64"
-            >mdi-application-outline</v-icon>
+            <v-icon class="mb-4" color="grey" :icon="icons.appWindow" size="64" />
 
             <h3 class="text-h6 mb-2">Nenhum app neste projeto</h3>
             <p class="text-grey">Este projeto ainda não possui apps</p>

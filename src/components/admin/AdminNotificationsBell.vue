@@ -69,7 +69,7 @@
           <template #prepend>
             <v-icon
               :color="item.read_at ? 'grey' : 'error'"
-              icon="mdi-alert-circle-outline"
+              :icon="icons.circleAlert"
             />
           </template>
 

@@ -7,7 +7,7 @@
     <v-progress-linear v-if="loading || projectStore.loading" indeterminate />
 
     <template v-if="projectStore.currentProject">
-      <h1 class="text-h4 mb-4"><v-icon class="mr-2">mdi-database</v-icon>Serviços do Projeto</h1>
+      <h1 class="text-h4 mb-4"><v-icon class="mr-2" :icon="icons.database" />Serviços do Projeto</h1>
       <p class="text-body-2 text-medium-emphasis mb-6">Gerencie bancos de dados e outros serviços. Crie serviços standalone e vincule-os aos apps quando precisar.</p>
 
       <div class="d-flex justify-space-between align-center mb-4">

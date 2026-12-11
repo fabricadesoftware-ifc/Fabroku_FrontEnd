@@ -3,7 +3,7 @@
     <div class="logs-tabs">
       <v-tabs v-model="activeTab" density="compact">
         <v-tab value="logs">
-          <v-icon size="16" start>mdi-console</v-icon>
+          <v-icon :icon="icons.terminal" size="16" start />
           Logs
         </v-tab>
 
@@ -59,9 +59,9 @@
 <script setup lang="ts">
   import type { AppLog } from '@/modules/logs/domain/models'
   import { ref } from 'vue'
-
   import UnifiedLogsMock from '@/components/logs/UnifiedLogsMock.vue'
   import { isTransientAppStatus } from '@/modules/applications/domain/models'
+  import { icons } from '@/shared/icons'
 
   defineProps<{
     logs: AppLog[]

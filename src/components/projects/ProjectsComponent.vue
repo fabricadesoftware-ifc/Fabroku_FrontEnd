@@ -26,7 +26,7 @@
         >
           <v-card-title class="d-flex align-center justify-space-between">
             <div class="d-flex align-center">
-              <v-icon class="mr-2" color="primary">mdi-folder</v-icon>
+              <v-icon class="mr-2" color="primary" :icon="icons.folder" />
               {{ project.name }}
             </div>
 
@@ -37,7 +37,7 @@
               variant="text"
               @click.stop="openDeleteDialog(project)"
             >
-              <v-icon>mdi-delete</v-icon>
+              <v-icon :icon="icons.delete" />
 
               <v-tooltip activator="parent" location="top">
                 Deletar projeto
@@ -51,7 +51,7 @@
 
           <v-card-text>
             <v-chip class="mr-1" size="small">
-              <v-icon size="small" start>mdi-account-multiple</v-icon>
+              <v-icon :icon="icons.users" size="small" start />
               {{ project.users?.length || 0 }} usuários
             </v-chip>
           </v-card-text>
@@ -71,11 +71,7 @@
       <!-- Empty State -->
       <v-col v-if="myProjects.length === 0" cols="12">
         <v-card class="text-center pa-8">
-          <v-icon
-            class="mb-4"
-            color="grey"
-            size="64"
-          >mdi-folder-outline</v-icon>
+          <v-icon class="mb-4" color="grey" :icon="icons.folder" size="64" />
 
           <h3 class="text-h6 mb-2">Nenhum projeto ainda</h3>
           <p class="text-grey mb-4">Crie seu primeiro projeto para começar</p>
@@ -88,7 +84,7 @@
     <v-dialog v-model="dialogDelete" max-width="450">
       <v-card>
         <v-card-title class="text-error">
-          <v-icon class="mr-2">mdi-alert</v-icon>
+          <v-icon class="mr-2" :icon="icons.triangleAlert" />
           Confirmar Exclusão
         </v-card-title>
 
@@ -102,7 +98,7 @@
             class="mt-3"
             color="error"
             density="compact"
-            icon="mdi-alert-circle"
+            :icon="icons.circleAlert"
             variant="tonal"
           >
             <strong>Atenção:</strong> Todos os apps deste projeto também serão

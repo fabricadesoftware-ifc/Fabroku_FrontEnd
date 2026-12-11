@@ -28,7 +28,7 @@
         class="mb-3"
         color="primary"
         :href="helpUrl"
-        prepend-icon="mdi-open-in-new"
+        :prepend-icon="icons.openExternal"
         target="_blank"
       >
         Ver documentação do GitHub
@@ -47,6 +47,7 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useRoute } from 'vue-router'
+  import { icons } from '@/shared/icons'
 
   const route = useRoute()
   const helpUrl = computed(

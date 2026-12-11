@@ -1,6 +1,6 @@
 <template>
   <v-container class="py-10 text-center">
-    <v-icon color="error" size="x-large">mdi-account-lock</v-icon>
+    <v-icon color="error" :icon="icons.userLock" size="x-large" />
 
     <h1 class="text-h4 font-weight-bold mt-4 mb-2">
       Permissão insuficiente para acessar organização
@@ -24,7 +24,7 @@
       class="mb-2"
       color="primary"
       :href="helpUrl"
-      prepend-icon="mdi-open-in-new"
+      :prepend-icon="icons.openExternal"
       target="_blank"
     >
       Reautorizar token no GitHub
@@ -37,6 +37,7 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useRoute } from 'vue-router'
+  import { icons } from '@/shared/icons'
 
   const route = useRoute()
   const helpUrl = computed(

@@ -2,7 +2,7 @@
   <v-card class="mb-4">
     <v-card-title class="d-flex justify-space-between align-center flex-wrap ga-2">
       <span>
-        <v-icon class="mr-2">mdi-database</v-icon>
+        <v-icon class="mr-2" :icon="icons.database" />
         Serviços Vinculados
       </span>
 
@@ -24,14 +24,14 @@
 
           <v-list density="compact">
             <v-list-item
-              prepend-icon="mdi-database"
+              :prepend-icon="icons.database"
               subtitle="Banco relacional padrão"
               title="PostgreSQL"
               @click="emit('create', 'postgres')"
             />
 
             <v-list-item
-              prepend-icon="mdi-map-marker-radius"
+              :prepend-icon="icons.mapPin"
               subtitle="PostgreSQL com dados geoespaciais"
               title="PostGIS"
               @click="emit('create', 'postgis')"
@@ -50,7 +50,7 @@
           color="primary"
           :disabled="!appName"
           :loading="linking"
-          prepend-icon="mdi-link"
+          :prepend-icon="icons.link"
           size="small"
           variant="flat"
           @click="emit('link')"
@@ -104,7 +104,7 @@
         <v-list density="compact">
           <v-list-item v-for="service in services" :key="service.id">
             <template #prepend>
-              <v-icon color="success">{{ service.service_type === 's3' ? 'mdi-bucket-outline' : 'mdi-database-check' }}</v-icon>
+              <v-icon color="success" :icon="service.service_type === 's3' ? 'mdi-bucket-outline' : icons.databaseCheck" />
             </template>
 
             <v-list-item-title class="d-flex align-center">
@@ -138,7 +138,7 @@
                 variant="text"
                 @click="emit('unlink', service.id!)"
               >
-                <v-icon>mdi-link-off</v-icon>
+                <v-icon :icon="icons.unlink" />
 
                 <v-tooltip
                   activator="parent"
@@ -154,7 +154,7 @@
                 variant="text"
                 @click="emit('delete', service.id!)"
               >
-                <v-icon>mdi-delete</v-icon>
+                <v-icon :icon="icons.delete" />
 
                 <v-tooltip
                   activator="parent"

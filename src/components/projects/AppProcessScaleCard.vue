@@ -44,7 +44,7 @@
         class="mb-4"
         color="warning"
         density="compact"
-        icon="mdi-alert-circle"
+        :icon="icons.circleAlert"
         variant="tonal"
       >
         Worker detectado, mas ainda não está rodando. Defina a quantidade como 1

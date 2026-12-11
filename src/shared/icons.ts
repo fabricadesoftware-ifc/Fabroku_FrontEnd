@@ -13,6 +13,7 @@ import type { FunctionalComponent } from 'vue'
 import AppWindow from 'kubai-icons-vue/line/icons/app-window'
 import Archive from 'kubai-icons-vue/line/icons/archive'
 import ArrowDown from 'kubai-icons-vue/line/icons/arrow-down'
+import ArrowDownToLine from 'kubai-icons-vue/line/icons/arrow-down-to-line'
 import ArrowLeft from 'kubai-icons-vue/line/icons/arrow-left'
 import ArrowUp from 'kubai-icons-vue/line/icons/arrow-up'
 import Bell from 'kubai-icons-vue/line/icons/bell'
@@ -31,6 +32,7 @@ import Cpu from 'kubai-icons-vue/line/icons/cpu'
 import Database from 'kubai-icons-vue/line/icons/database'
 import DatabaseCheck from 'kubai-icons-vue/line/icons/database-check'
 import DatabasePlus from 'kubai-icons-vue/line/icons/database-plus'
+import Download from 'kubai-icons-vue/line/icons/download'
 import ExternalLink from 'kubai-icons-vue/line/icons/external-link'
 import Eye from 'kubai-icons-vue/line/icons/eye'
 import EyeOff from 'kubai-icons-vue/line/icons/eye-off'
@@ -58,6 +60,7 @@ import Minus from 'kubai-icons-vue/line/icons/minus'
 import Monitor from 'kubai-icons-vue/line/icons/monitor'
 import Moon from 'kubai-icons-vue/line/icons/moon'
 import MoreVertical from 'kubai-icons-vue/line/icons/more-vertical'
+import Pause from 'kubai-icons-vue/line/icons/pause'
 import Pencil from 'kubai-icons-vue/line/icons/pencil'
 import Play from 'kubai-icons-vue/line/icons/play'
 import Plus from 'kubai-icons-vue/line/icons/plus'
@@ -149,6 +152,9 @@ export const icons = {
   gitBranch: kubai(GitBranch),
   gitCommit: kubai(GitCommit),
   globe: kubai(Globe),
+  pause: kubai(Pause),
+  download: kubai(Download),
+  toBottom: kubai(ArrowDownToLine),
   eye: kubai(Eye),
   eyeOff: kubai(EyeOff),
   more: kubai(MoreVertical),

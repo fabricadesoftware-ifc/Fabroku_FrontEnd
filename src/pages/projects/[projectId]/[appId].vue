@@ -65,63 +65,6 @@
 
       <v-row>
         <v-col cols="12" md="8">
-          <!-- Card de Progresso da Task -->
-          <v-card
-            v-if="
-              appStore.currentApp.task_id &&
-                isTransientAppStatus(appStore.currentApp.status)
-            "
-            class="mb-4"
-            :color="
-              appStore.currentApp.status === 'DELETING'
-                ? 'pink'
-                : appStore.currentApp.status === 'DEPLOYING'
-                  ? 'orange'
-                  : 'primary'
-            "
-            variant="tonal"
-          >
-            <v-card-title class="d-flex align-center">
-              <v-icon class="mr-2 mdi-spin">mdi-loading</v-icon>
-              {{
-                appStore.currentApp.status === "DELETING"
-                  ? "Deletando App..."
-                  : appStore.currentApp.status === "DEPLOYING"
-                    ? "Fazendo deploy..."
-                    : appStore.currentApp.status === "RESTARTING"
-                      ? "Reiniciando App..."
-                      : appStore.currentApp.status === "STOPPING"
-                        ? "Parando App..."
-                        : "Criando App..."
-              }}
-            </v-card-title>
-
-            <v-card-text>
-              <div v-if="appStore.taskStatus" class="mb-2">
-                <div class="d-flex justify-space-between mb-1">
-                  <span>{{ formatStatus(appStore.taskStatus.status) }}</span>
-                  <span>{{ appStore.taskStatus.current }}%</span>
-                </div>
-
-                <v-progress-linear
-                  :color="
-                    appStore.currentApp.status === 'DELETING'
-                      ? 'pink'
-                      : 'primary'
-                  "
-                  height="8"
-                  :model-value="appStore.taskStatus.current"
-                  rounded
-                />
-              </div>
-
-              <div v-else class="text-center">
-                <v-progress-circular indeterminate size="24" />
-                <span class="ml-2">Carregando progresso...</span>
-              </div>
-            </v-card-text>
-          </v-card>
-
           <AppDetailsCard :app="appStore.currentApp" />
 
           <AppProcessScaleCard
@@ -173,6 +116,7 @@
             :starting="starting"
             :status="appStore.currentApp.status"
             :stopping="stopping"
+            :task-progress="appStore.taskStatus?.current ?? null"
             @delete="handleDeleteApp"
             @diagnose="diagnoseAppError"
             @redeploy="handleRedeployApp"

@@ -176,6 +176,8 @@ const routes: Array<[string, RegExp, Handler]> = [
   ['GET', /^\/apps\/services\/(\d+)\/get_service_status\/$/, () => ({ task_id: 'task-demo', state: 'SUCCESS', current: 100, total: 100, status: 'Concluído' })],
   ['POST', /^\/apps\/services\/(\d+)\/(link|unlink)\/$/, (_c, m) => services.find(s => s.id === Number(m[1])) ?? services[0]],
   ['DELETE', /^\/apps\/services\/(\d+)\/$/, () => ({})],
+  ['GET', /^\/admin-api\/notifications\/unread_count\/$/, () => ({ count: 2 })],
+  ['POST', /^\/auth\/termos\/aceitar\/$/, () => ({})],
   ['GET', /^\/logs\/$/, c => page(c.params?.app ? logs.filter(l => l.app === Number(c.params.app)) : logs)],
   ['GET', /^\/logs\/stream\/([\w-]+)\/$/, (_c, m) => ({ logs: logsDoDeploy(m[1]!) ?? logs.slice(0, 8) })],
   ['GET', /^\/logs\/app-runtime\/$/, () => ({ lines: Array.from({ length: 30 }, (_, i) => `[${ago(30 - i)}] GET /api/health 200 ${10 + i}ms`) })],

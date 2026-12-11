@@ -39,6 +39,7 @@ declare module 'vue' {
     LegalPage: typeof import('./components/LegalPage.vue')['default']
     Login: typeof import('./components/login/index.vue')['default']
     LogViewer: typeof import('./components/logs/LogViewer.vue')['default']
+    ProgressButton: typeof import('./components/ui/ProgressButton.vue')['default']
     ProjectsComponent: typeof import('./components/projects/ProjectsComponent.vue')['default']
     RepoSelector: typeof import('./components/git/RepoSelector.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']

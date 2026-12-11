@@ -3,80 +3,68 @@
     <v-card-title>Ações</v-card-title>
 
     <v-card-text>
-      <!-- Alerta quando está deletando -->
-      <v-alert
-        v-if="status === 'DELETING'"
-        class="mb-4"
-        color="pink"
-        icon="mdi-delete-clock"
-        type="warning"
-        variant="tonal"
-      >
-        Este app está sendo deletado...
-      </v-alert>
+      <!-- Cada botão mostra o andamento da própria ação (barra por dentro), no lugar do
+           antigo card de progresso no topo da página. -->
 
-      <!-- Botão Iniciar/Parar -->
-      <v-btn
-        v-if="status === 'STOPPED'"
+      <!-- Iniciar / Parar (ou Cancelar deploy) -->
+      <ProgressButton
+        v-if="status === 'STOPPED' || status === 'STARTING'"
         block
+        :busy="status === 'STARTING'"
         class="mb-2"
         color="success"
+        :icon="icons.play"
+        :label="status === 'STARTING' ? `Iniciando…${porcentagem}` : 'Iniciar'"
+        :label-key="status"
         :loading="starting"
-        :prepend-icon="icons.play"
+        :progress="taskProgress"
         @click="emit('start')"
-      >
-        Iniciar
-      </v-btn>
+      />
 
-      <v-btn
+      <ProgressButton
         v-else
         block
+        :busy="status === 'STOPPING'"
         class="mb-2"
         color="warning"
-        :disabled="status === 'DELETING' || status === 'STARTING' || status === 'STOPPING' || status === 'RESTARTING'"
+        :disabled="status === 'DELETING' || status === 'RESTARTING'"
+        :icon="status === 'DEPLOYING' ? icons.circleX : icons.stop"
+        :label="status === 'STOPPING' ? `Parando…${porcentagem}` : status === 'DEPLOYING' ? 'Cancelar deploy' : 'Parar'"
+        :label-key="status"
         :loading="stopping"
-        :prepend-icon="status === 'DEPLOYING' ? icons.circleX : icons.stop"
+        :progress="taskProgress"
         @click="emit('stop')"
-      >
-        {{ status === 'DEPLOYING' ? 'Cancelar deploy' : 'Parar' }}
-      </v-btn>
+      />
 
-      <v-btn
+      <ProgressButton
         block
+        :busy="status === 'RESTARTING'"
         class="mb-2"
         color="info"
-        :disabled="status !== 'RUNNING'"
+        :disabled="status !== 'RUNNING' && status !== 'RESTARTING'"
+        :icon="icons.restart"
+        :label="status === 'RESTARTING' ? `Reiniciando…${porcentagem}` : 'Reiniciar'"
+        :label-key="status === 'RESTARTING' ? 'busy' : 'idle'"
         :loading="restarting"
-        :prepend-icon="icons.restart"
+        :progress="taskProgress"
         @click="emit('restart')"
-      >
-        Reiniciar
-      </v-btn>
+      />
 
-      <!-- Redeploy: vira "Publicando… N%" com a barra enchendo e, no fim, "No ar" ou "Falhou". -->
-      <v-btn
+      <!-- Redeploy: "Publicando… N%" com a barra enchendo e, no fim, "No ar" ou "Falhou". -->
+      <ProgressButton
         block
+        :busy="redeployFase === 'publicando'"
         class="mb-2 redeploy-btn"
         :class="`redeploy-btn--${redeployFase}`"
         :color="redeployCor"
         :disabled="isTransientAppStatus(status) && redeployFase !== 'publicando'"
+        :icon="redeployIcone"
+        :label="redeployTexto"
+        :label-key="redeployFase"
         :loading="redeploying"
+        :progress="progressoDeploy"
         @click="redeployFase === 'pronto' && emit('redeploy')"
-      >
-        <span
-          v-if="redeployFase === 'publicando'"
-          aria-hidden="true"
-          class="redeploy-btn__fill"
-          :style="{ width: `${Math.max(deployProgress ?? 0, 4)}%` }"
-        />
-
-        <Transition mode="out-in" name="redeploy-label">
-          <span :key="redeployFase" class="redeploy-btn__label">
-            <v-icon :icon="redeployIcone" size="18" start />
-            {{ redeployTexto }}
-          </span>
-        </Transition>
-      </v-btn>
+      />
 
       <!-- Botão Diagnosticar (só quando há erro) -->
       <v-btn
@@ -93,17 +81,18 @@
 
       <v-divider class="my-3" />
 
-      <!-- Botão Deletar -->
-      <v-btn
+      <!-- Deletar -->
+      <ProgressButton
         block
+        :busy="status === 'DELETING'"
         color="error"
-        :disabled="status === 'DELETING'"
-        :prepend-icon="icons.delete"
-        variant="outlined"
+        :icon="icons.delete"
+        :label="status === 'DELETING' ? `Excluindo…${porcentagem}` : 'Deletar App'"
+        :label-key="status === 'DELETING' ? 'busy' : 'idle'"
+        :progress="taskProgress"
+        :variant="status === 'DELETING' ? 'flat' : 'outlined'"
         @click="confirmDelete = true"
-      >
-        Deletar App
-      </v-btn>
+      />
     </v-card-text>
   </v-card>
 
@@ -191,6 +180,8 @@
     redeploying?: boolean
     /** Progresso do deploy em andamento (0–100), tirado dos logs da task. */
     deployProgress?: number
+    /** Progresso da task em andamento (0–100), vindo do get_app_status. */
+    taskProgress?: number | null
   }>()
 
   const emit = defineEmits<{
@@ -201,6 +192,18 @@
     delete: []
     diagnose: []
   }>()
+
+  // " 40%" quando há progresso conhecido; vazio quando não há.
+  const porcentagem = computed(() => {
+    const valor = props.status === 'DEPLOYING' ? progressoDeploy.value : props.taskProgress
+    return valor == null ? '' : ` ${Math.round(valor)}%`
+  })
+
+  // No deploy, o maior entre os logs (etapas) e a task: os dois avançam em ritmos diferentes.
+  const progressoDeploy = computed(() => {
+    const valores = [props.deployProgress, props.taskProgress].filter((v): v is number => typeof v === 'number')
+    return valores.length > 0 ? Math.max(...valores) : null
+  })
 
   // --- Botão de Redeploy com estados ---
   const { atual: celebracao } = useDeployCelebration()
@@ -214,7 +217,7 @@
 
   const redeployTexto = computed(() => ({
     'pronto': 'Redeploy',
-    'publicando': `Publicando… ${props.deployProgress ?? 0}%`,
+    'publicando': `Publicando…${porcentagem.value}`,
     'no-ar': 'No ar',
     'falhou': 'Deploy falhou',
   })[redeployFase.value])
@@ -279,35 +282,7 @@
 </script>
 
 <style scoped>
-/* Botão de Redeploy: barra de progresso por dentro e troca de rótulo animada. */
-.redeploy-btn {
-  overflow: hidden;
-  transition: background-color 300ms;
-}
-
-.redeploy-btn__fill {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.28));
-  inset: 0 auto 0 0;
-  position: absolute;
-  transition: width 600ms cubic-bezier(0.22, 0.8, 0.24, 1);
-}
-
-/* Brilho que corre dentro da barra enquanto publica. */
-.redeploy-btn__fill::after {
-  animation: fill-shine 1400ms linear infinite;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  content: '';
-  inset: 0;
-  position: absolute;
-  transform: translateX(-100%);
-}
-
-.redeploy-btn__label {
-  align-items: center;
-  display: inline-flex;
-  position: relative;
-}
-
+/* A barra e a troca de rótulo ficam no ProgressButton; aqui só o fim do redeploy. */
 .redeploy-btn--no-ar {
   animation: btn-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -316,30 +291,9 @@
   animation: btn-shake 450ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
-.redeploy-label-enter-active,
-.redeploy-label-leave-active {
-  transition: opacity 180ms, transform 180ms;
-}
-
-.redeploy-label-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
-.redeploy-label-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
-}
-
 /* "Abrir App" depois do deploy: anel pulsando por alguns segundos. */
 .open-app-btn--destaque {
   animation: open-ring 1600ms ease-out 3;
-}
-
-@keyframes fill-shine {
-  to {
-    transform: translateX(100%);
-  }
 }
 
 @keyframes btn-pop {
@@ -373,7 +327,6 @@
 @media (prefers-reduced-motion: reduce) {
   .redeploy-btn--no-ar,
   .redeploy-btn--falhou,
-  .redeploy-btn__fill::after,
   .open-app-btn--destaque {
     animation: none;
   }

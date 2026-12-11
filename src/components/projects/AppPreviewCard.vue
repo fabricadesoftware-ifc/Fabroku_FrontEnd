@@ -136,7 +136,7 @@
         </div>
       </div>
       <!-- O navegador não avisa quando o app recusa o iframe: a dica fica sempre visível. -->
-      <p v-if="isRunning && ativo" class="app-preview__hint">
+      <p v-if="isRunning && ativo" class="app-preview__dica">
         Prévia em branco ou com erro? O app pode bloquear exibição em outras páginas
         (<code>X-Frame-Options</code>) ou não ter página em <code>/</code>, como uma API.
         <a :href="previewUrl" rel="noopener noreferrer" target="_blank">Abrir em nova aba</a>
@@ -418,7 +418,7 @@
     }
   }
 
-  &__hint {
+  &__dica {
     color: rgba(var(--v-theme-on-surface), 0.6);
     font-size: 12px;
     margin: 10px 2px 0;

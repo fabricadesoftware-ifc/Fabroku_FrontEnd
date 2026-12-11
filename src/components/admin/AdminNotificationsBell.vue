@@ -19,7 +19,7 @@
           :content="unreadCount > 99 ? '99+' : unreadCount"
           :model-value="unreadCount > 0"
         >
-          <v-icon icon="mdi-bell-outline" />
+          <v-icon :icon="icons.bell" />
         </v-badge>
       </v-btn>
     </template>
@@ -69,7 +69,7 @@
           <template #prepend>
             <v-icon
               :color="item.read_at ? 'grey' : 'error'"
-              icon="mdi-alert-circle-outline"
+              :icon="icons.circleAlert"
             />
           </template>
 
@@ -117,6 +117,7 @@
   import { onMounted, ref, watch } from 'vue'
   import { adminNotificationRepository } from '@/modules/administration/infrastructure/http/administration-repositories'
   import { useAdminNotifications } from '@/modules/administration/presentation/composables/use-admin-notifications'
+  import { icons } from '@/shared/icons'
 
   const open = ref(false)
   const {

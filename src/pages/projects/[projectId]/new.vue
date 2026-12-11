@@ -2,7 +2,7 @@
   <v-container class="py-6" fluid>
     <v-breadcrumbs class="px-0 mb-2" :items="breadcrumbs">
       <template #divider>
-        <v-icon size="small">mdi-chevron-right</v-icon>
+        <v-icon :icon="icons.chevronRight" size="small" />
       </template>
     </v-breadcrumbs>
 
@@ -46,14 +46,14 @@
                     v-if="nameAvailable === true && !nameChecking && !nameError"
                     #append-inner
                   >
-                    <v-icon color="success" size="20">mdi-check-circle</v-icon>
+                    <v-icon color="success" :icon="icons.circleCheck" size="20" />
                   </template>
 
                   <template
                     v-else-if="nameAvailable === false && !nameChecking"
                     #append-inner
                   >
-                    <v-icon color="error" size="20">mdi-close-circle</v-icon>
+                    <v-icon color="error" :icon="icons.circleX" size="20" />
                   </template>
                 </v-text-field>
               </v-col>
@@ -118,7 +118,7 @@
             <v-expansion-panel elevation="0">
               <v-expansion-panel-title class="pa-5">
                 <div class="d-flex align-center ga-2">
-                  <v-icon color="primary" size="small">mdi-cog-outline</v-icon>
+                  <v-icon color="primary" :icon="icons.settings" size="small" />
                   <span class="text-subtitle-1 font-weight-medium">Configurações de Build (Opcional)</span>
                 </div>
               </v-expansion-panel-title>
@@ -254,16 +254,15 @@ PORT=3000"
 
 <script setup lang="ts">
   import type { GitRepo } from '@/modules/git/domain/models'
-
   import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-
   import AppCreationEnvironmentSection from '@/components/projects/AppCreationEnvironmentSection.vue'
   import AppCreationSourceCard from '@/components/projects/AppCreationSourceCard.vue'
   import AppCreationSummary from '@/components/projects/AppCreationSummary.vue'
   import { appRepository } from '@/modules/applications'
   import { useApplicationCreation } from '@/modules/applications/presentation/composables/use-application-creation'
   import { getHttpErrorData } from '@/shared/errors/http-error'
+  import { icons } from '@/shared/icons'
   import {
     useAuthStore,
     useGitStore,
@@ -434,9 +433,9 @@ PORT=3000"
 
   const summaryVisibilityIcon = computed(() => {
     if (sourceMode.value === 'github' && selectedRepo.value?.private) {
-      return 'mdi-lock'
+      return icons.lock
     }
-    return 'mdi-earth'
+    return icons.globe
   })
 
   const canDeploy = computed(() => {

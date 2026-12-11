@@ -1,6 +1,6 @@
 <template>
   <v-container class="px-10 py-2" fluid>
-    <v-btn class="mb-4" prepend-icon="mdi-arrow-left" variant="text" @click="router.push(`/projects/${projectId}/services`)">
+    <v-btn class="mb-4" :prepend-icon="icons.back" variant="text" @click="router.push(`/projects/${projectId}/services`)">
       Voltar para Serviços
     </v-btn>
 
@@ -28,14 +28,13 @@
 
 <script setup lang="ts">
   import type { ServiceType } from '@/modules/services/domain/models'
-
   import { onMounted, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-
   import ServiceCreationForm from '@/components/projects/ServiceCreationForm.vue'
   import ServiceProvisionProgress from '@/components/projects/ServiceProvisionProgress.vue'
   import { serviceRepository } from '@/modules/services'
   import { useServiceCreation } from '@/modules/services/presentation/composables/use-service-creation'
+  import { icons } from '@/shared/icons'
   import { useProjectStore } from '@/stores'
 
   const route = useRoute()

@@ -1,7 +1,7 @@
 <template>
   <v-dialog max-width="450" :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
     <v-card>
-      <v-card-title class="d-flex align-center"><v-icon class="mr-2" color="primary">mdi-tune</v-icon>Limites de {{ user?.name || user?.email }}</v-card-title>
+      <v-card-title class="d-flex align-center"><v-icon class="mr-2" color="primary" :icon="icons.sliders" />Limites de {{ user?.name || user?.email }}</v-card-title>
 
       <v-card-text>
         <p class="text-caption text-medium-emphasis mb-4">
@@ -54,6 +54,7 @@
 <script setup lang="ts">
   import type { AdminUser } from '@/modules/administration/domain/models'
   import { ref, watch } from 'vue'
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     loading: boolean

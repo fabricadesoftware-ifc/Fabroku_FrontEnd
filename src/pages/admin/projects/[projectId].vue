@@ -2,14 +2,17 @@
   <v-container>
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push('/admin')"
     >
       Voltar para Administração
     </v-btn>
 
-    <v-progress-linear v-if="loading" indeterminate />
+    <template v-if="loading && !projectStore.currentProject">
+      <v-skeleton-loader class="mb-6 bg-transparent" max-width="520" type="heading, text" />
+      <SkeletonCards />
+    </template>
 
     <template v-if="projectStore.currentProject">
       <div class="d-flex align-center justify-space-between mb-4">
@@ -21,8 +24,8 @@
             :color="projectStore.currentProject.is_owner ? 'success' : 'grey'"
             :prepend-icon="
               projectStore.currentProject.is_owner
-                ? 'mdi-account-check'
-                : 'mdi-account'
+                ? icons.userCheck
+                : icons.user
             "
             size="small"
           >
@@ -77,10 +80,17 @@
         <h2 class="text-h5">Apps deste Projeto</h2>
       </div>
 
-      <v-progress-linear v-if="appStore.loading" indeterminate />
+      <SkeletonCards v-if="appStore.loading" />
 
       <v-row v-if="!appStore.loading">
-        <v-col v-for="app in projectApps" :key="app.id" cols="12" md="4">
+        <v-col
+          v-for="(app, i) in projectApps"
+          :key="app.id"
+          class="stagger-item"
+          cols="12"
+          md="4"
+          :style="{ '--i': i }"
+        >
           <v-card
             class="h-100"
             hover
@@ -88,16 +98,14 @@
           >
             <v-card-title class="d-flex align-center justify-space-between">
               <div class="d-flex align-center">
-                <v-icon class="mr-2" :color="getStatusColor(app.status)">
-                  {{ getStatusIcon(app.status) }}
-                </v-icon>
+                <StatusIcon class="mr-2" :status="app.status" />
                 {{ app.name }}
               </div>
 
               <v-chip
                 :color="app.is_owner ? 'success' : 'grey'"
                 :prepend-icon="
-                  app.is_owner ? 'mdi-account-check' : 'mdi-account'
+                  app.is_owner ? icons.userCheck : icons.user
                 "
                 size="x-small"
               >
@@ -131,11 +139,7 @@
 
         <v-col v-if="projectApps.length === 0" cols="12">
           <v-card class="text-center pa-8">
-            <v-icon
-              class="mb-4"
-              color="grey"
-              size="64"
-            >mdi-application-outline</v-icon>
+            <v-icon class="mb-4" color="grey" :icon="icons.appWindow" size="64" />
 
             <h3 class="text-h6 mb-2">Nenhum app neste projeto</h3>
             <p class="text-grey">Este projeto ainda não possui apps</p>
@@ -149,10 +153,10 @@
 <script setup lang="ts">
   import { computed, onMounted, ref } from 'vue'
   import { useRoute } from 'vue-router'
-
   import UserAvatar from '@/components/ui/UserAvatar.vue'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useProjectStore } from '@/stores'
-  import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
+  import { formatStatus, getStatusColor } from '@/utils/status'
 
   const route = useRoute()
   const projectId = (route.params as { projectId: string }).projectId || ''

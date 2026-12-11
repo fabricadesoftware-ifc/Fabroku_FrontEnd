@@ -5,7 +5,7 @@
 
       <div class="d-flex ga-2">
         <v-btn
-          prepend-icon="mdi-file-import"
+          :prepend-icon="icons.fileImport"
           size="small"
           variant="tonal"
           @click="dialogImportEnv = true"
@@ -15,7 +15,7 @@
 
         <v-btn
           :disabled="!variables || Object.keys(variables).length === 0"
-          prepend-icon="mdi-file-export"
+          :prepend-icon="icons.fileExport"
           size="small"
           variant="tonal"
           @click="handleExportEnv"
@@ -25,7 +25,7 @@
 
         <v-btn
           color="primary"
-          prepend-icon="mdi-plus"
+          :prepend-icon="icons.add"
           size="small"
           variant="flat"
           @click="openAddDialog"
@@ -65,7 +65,7 @@
                 variant="text"
                 @click="openEditDialog(String(key), String(value))"
               >
-                <v-icon>mdi-pencil</v-icon>
+                <v-icon :icon="icons.edit" />
               </v-btn>
 
               <v-btn
@@ -75,7 +75,7 @@
                 variant="text"
                 @click="emit('remove', String(key))"
               >
-                <v-icon>mdi-delete</v-icon>
+                <v-icon :icon="icons.delete" />
               </v-btn>
             </td>
           </tr>
@@ -83,7 +83,7 @@
       </v-table>
 
       <div v-else class="text-center py-4 text-grey">
-        <v-icon class="mb-2" size="32">mdi-variable</v-icon>
+        <v-icon class="mb-2" :icon="icons.variable" size="32" />
         <p>Nenhuma variável configurada</p>
       </div>
 
@@ -147,13 +147,13 @@
             variant="text"
             @click="newEnvVars.splice(index, 1)"
           >
-            <v-icon size="small">mdi-close</v-icon>
+            <v-icon :icon="icons.close" size="small" />
           </v-btn>
         </div>
 
         <v-btn
           class="mt-1"
-          prepend-icon="mdi-plus"
+          :prepend-icon="icons.add"
           size="small"
           variant="text"
           @click="newEnvVars.push({ key: '', value: '' })"
@@ -264,6 +264,7 @@ PORT=3000"
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
+  import { icons } from '@/shared/icons'
 
   const props = defineProps<{
     variables?: Record<string, string>

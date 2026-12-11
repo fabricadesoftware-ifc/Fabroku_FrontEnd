@@ -4,5 +4,6 @@
       <router-view />
     </v-main>
     <TermosAceite />
+    <AppToast />
   </v-app>
 </template>

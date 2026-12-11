@@ -4,7 +4,7 @@
       <v-expansion-panel elevation="0">
         <v-expansion-panel-title class="pa-5">
           <div class="d-flex align-center ga-2">
-            <v-icon color="primary" size="small">mdi-key-variant</v-icon>
+            <v-icon color="primary" :icon="icons.key" size="small" />
             <span class="text-subtitle-1 font-weight-medium">Variáveis de Ambiente</span>
             <v-chip v-if="variables.length > 0" color="primary" size="x-small">{{ variables.length }}</v-chip>
           </div>
@@ -14,13 +14,13 @@
           <div class="d-flex ga-2 mb-4">
             <v-btn
               color="primary"
-              prepend-icon="mdi-plus"
+              :prepend-icon="icons.add"
               size="small"
               variant="tonal"
               @click="emit('add')"
             >Adicionar</v-btn>
 
-            <v-btn prepend-icon="mdi-file-import" size="small" variant="tonal" @click="emit('import')">Importar .env</v-btn>
+            <v-btn :prepend-icon="icons.fileImport" size="small" variant="tonal" @click="emit('import')">Importar .env</v-btn>
           </div>
 
           <v-table v-if="variables.length > 0" density="compact">
@@ -37,13 +37,13 @@
                   size="x-small"
                   variant="text"
                   @click="emit('remove', index)"
-                ><v-icon size="small">mdi-delete</v-icon></v-btn></td>
+                ><v-icon :icon="icons.delete" size="small" /></v-btn></td>
               </tr>
             </tbody>
           </v-table>
 
           <div v-else class="text-center py-4">
-            <v-icon class="mb-2" color="grey" size="32">mdi-variable</v-icon>
+            <v-icon class="mb-2" color="grey" :icon="icons.variable" size="32" />
             <p class="text-body-2 text-medium-emphasis">Nenhuma variável adicionada ainda.</p>
           </div>
         </v-expansion-panel-text>
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+  import { icons } from '@/shared/icons'
   interface EnvironmentEntry { key: string, value: string }
 
   defineProps<{ variables: EnvironmentEntry[] }>()

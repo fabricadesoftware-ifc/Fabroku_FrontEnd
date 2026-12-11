@@ -2,14 +2,17 @@
   <v-container class="px-10 py-2" fluid>
     <v-btn
       class="mb-4"
-      prepend-icon="mdi-arrow-left"
+      :prepend-icon="icons.back"
       variant="text"
       @click="$router.push('/projects')"
     >
       Voltar para Projetos
     </v-btn>
 
-    <v-progress-linear v-if="loading" indeterminate />
+    <template v-if="loading && !currentProject">
+      <v-skeleton-loader class="mb-6 bg-transparent" max-width="520" type="heading, text" />
+      <SkeletonCards />
+    </template>
 
     <template v-if="currentProject">
       <div class="mb-4">
@@ -23,13 +26,7 @@
         >
           <h2 class="project-name-text">{{ currentProject.name }}</h2>
 
-          <v-icon
-            class="project-name-icon"
-            :color="savingProjectName ? 'primary' : undefined"
-            size="18"
-          >
-            {{ savingProjectName ? "mdi-loading mdi-spin" : "mdi-pencil-outline" }}
-          </v-icon>
+          <v-icon class="project-name-icon" :color="savingProjectName ? 'primary' : undefined" :icon="savingProjectName ? 'mdi-loading mdi-spin' : icons.edit" size="18" />
         </button>
 
         <v-text-field
@@ -127,12 +124,11 @@
               v-if="fixedMember"
               class="mb-3"
               color="primary"
-              prepend-icon="mdi-account-check"
+              :prepend-icon="icons.userCheck"
               variant="tonal"
             >
               <UserAvatar
                 :alt="formatUserName(fixedMember)"
-                icon-size="small"
                 size="24"
                 :src="fixedMember.avatar_url"
                 start
@@ -163,7 +159,6 @@
                 <v-chip v-bind="chipProps">
                   <UserAvatar
                     :alt="formatUserName(getUserSlotItem(item))"
-                    icon-size="small"
                     size="24"
                     :src="getUserSlotItem(item).avatar_url"
                     start
@@ -242,7 +237,7 @@
         <div class="d-flex ga-2">
           <v-btn
             color="primary"
-            prepend-icon="mdi-database"
+            :prepend-icon="icons.database"
             :to="`/projects/${projectId}/services`"
           >
             Servicos
@@ -250,7 +245,7 @@
 
           <v-btn
             color="primary"
-            prepend-icon="mdi-plus"
+            :prepend-icon="icons.add"
             :to="`/projects/${projectId}/new`"
           >
             Novo App
@@ -258,19 +253,24 @@
         </div>
       </div>
 
-      <v-progress-linear v-if="appStore.loading" indeterminate />
+      <SkeletonCards v-if="appStore.loading" />
 
       <v-row v-if="!appStore.loading">
-        <v-col v-for="app in projectApps" :key="app.id" cols="12" md="4">
+        <v-col
+          v-for="(app, i) in projectApps"
+          :key="app.id"
+          class="stagger-item"
+          cols="12"
+          md="4"
+          :style="{ '--i': i }"
+        >
           <v-card
             class="h-100"
             hover
             @click="$router.push(`/projects/${projectId}/${app.id}`)"
           >
             <v-card-title class="d-flex align-center">
-              <v-icon class="mr-2" :color="getStatusColor(app.status)">
-                {{ getStatusIcon(app.status) }}
-              </v-icon>
+              <StatusIcon class="mr-2" :status="app.status" />
               {{ app.name }}
             </v-card-title>
 
@@ -300,11 +300,7 @@
 
         <v-col v-if="projectApps.length === 0" cols="12">
           <v-card class="text-center pa-8">
-            <v-icon
-              class="mb-4"
-              color="grey"
-              size="64"
-            >mdi-application-outline</v-icon>
+            <v-icon class="mb-4" color="grey" :icon="icons.appWindow" size="64" />
 
             <h3 class="text-h6 mb-2">Nenhum app neste projeto</h3>
             <p class="text-grey mb-4">Crie seu primeiro app para comecar</p>
@@ -322,20 +318,21 @@
 <script setup lang="ts">
   import type { AuthUser as User } from '@/modules/auth/domain/models'
   import type { Project, ProjectUser } from '@/modules/projects/domain/models'
-
   import { computed, nextTick, onMounted, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
-
   import UserAvatar from '@/components/ui/UserAvatar.vue'
   import { projectMemberDirectory } from '@/modules/projects/infrastructure/http/project-member-directory'
   import { useProjectMemberSearch } from '@/modules/projects/presentation/composables/use-project-member-search'
+  import { useToast } from '@/shared/composables/useToast'
+  import { icons } from '@/shared/icons'
   import { useAppStore, useAuthStore, useProjectStore } from '@/stores'
-  import { formatStatus, getStatusColor, getStatusIcon } from '@/utils/status'
+  import { formatStatus, getStatusColor } from '@/utils/status'
 
   const route = useRoute()
   const projectId = (route.params as { projectId: string }).projectId || ''
 
   const projectStore = useProjectStore()
+  const toast = useToast()
   const appStore = useAppStore()
   const authStore = useAuthStore()
 
@@ -519,6 +516,7 @@
     try {
       await projectStore.updateProject(project.id, { name: nextName })
       isEditingProjectName.value = false
+      toast.success('Nome do projeto salvo')
     } catch (error) {
       console.error('Erro ao atualizar nome do projeto:', error)
       projectNameError.value = getProjectRenameErrorMessage(error)

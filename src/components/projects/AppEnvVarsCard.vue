@@ -49,7 +49,7 @@
         </div>
       </v-expand-transition>
 
-      <template v-if="total > 0">
+      <template v-if="linhas.length > 0">
         <div class="env-head">
           <span>Chave</span>
           <span>Valor</span>
@@ -64,81 +64,80 @@
           </v-btn>
         </div>
 
-        <div
-          v-for="(value, key) in variables"
-          :key="key"
-          class="env-row"
-          :class="{ 'env-row--confirm': confirmandoRemover === key }"
-        >
-          <code class="env-row__key">{{ key }}</code>
+        <TransitionGroup name="env-row">
+          <div
+            v-for="linha in linhas"
+            :key="linha.key"
+            class="env-row"
+            :class="`env-row--${linha.estado}`"
+          >
+            <div class="env-row__key">
+              <code>{{ linha.key }}</code>
 
-          <div class="env-row__value">
-            <code :class="{ 'env-row__secret': !visivel(String(key)) }">
-              {{ visivel(String(key)) ? (value === '' ? '(vazio)' : value) : '••••••••' }}
-            </code>
+              <span v-if="linha.estado !== 'igual'" class="env-tag" :class="`env-tag--${linha.estado}`">
+                {{ ROTULO_ESTADO[linha.estado] }}
+              </span>
+            </div>
+
+            <div class="env-row__value">
+              <code :class="{ 'env-row__secret': !visivel(linha.key) }">
+                {{ visivel(linha.key) ? (linha.value === '' ? '(vazio)' : linha.value) : '••••••••' }}
+              </code>
+            </div>
+
+            <div v-if="linha.estado === 'removida'" class="env-row__actions">
+              <v-btn
+                :prepend-icon="icons.undo"
+                size="small"
+                variant="text"
+                @click="restaurar(linha.key)"
+              >
+                Restaurar
+              </v-btn>
+            </div>
+
+            <div v-else class="env-row__actions">
+              <v-btn
+                :aria-label="visivel(linha.key) ? 'Esconder valor' : 'Mostrar valor'"
+                density="comfortable"
+                :icon="visivel(linha.key) ? icons.eyeOff : icons.eye"
+                size="small"
+                variant="text"
+                @click="alternar(linha.key)"
+              />
+
+              <v-btn
+                aria-label="Copiar valor"
+                density="comfortable"
+                :icon="copiado === linha.key ? icons.check : icons.copy"
+                size="small"
+                variant="text"
+                @click="copiar(linha.key, linha.value)"
+              />
+
+              <v-btn
+                aria-label="Editar"
+                density="comfortable"
+                :disabled="locked"
+                :icon="icons.edit"
+                size="small"
+                variant="text"
+                @click="openEditDialog(linha.key, linha.value)"
+              />
+
+              <v-btn
+                aria-label="Remover"
+                color="error"
+                density="comfortable"
+                :disabled="locked"
+                :icon="icons.delete"
+                size="small"
+                variant="text"
+                @click="remover(linha.key)"
+              />
+            </div>
           </div>
-
-          <!-- Confirmação de remoção na própria linha -->
-          <div v-if="confirmandoRemover === key" class="env-row__actions">
-            <span class="text-caption mr-1">Remover?</span>
-            <v-btn size="small" variant="text" @click="confirmandoRemover = null">Não</v-btn>
-
-            <v-btn
-              color="error"
-              :loading="removendo === key"
-              size="small"
-              variant="flat"
-              @click="remover(String(key))"
-            >
-              Remover
-            </v-btn>
-          </div>
-
-          <div v-else class="env-row__actions">
-            <v-btn
-              :aria-label="visivel(String(key)) ? 'Esconder valor' : 'Mostrar valor'"
-              density="comfortable"
-              :icon="visivel(String(key)) ? icons.eyeOff : icons.eye"
-              size="small"
-              variant="text"
-              @click="alternar(String(key))"
-            />
-
-            <v-btn
-              aria-label="Copiar valor"
-              density="comfortable"
-              :icon="copiado === key ? icons.check : icons.copy"
-              size="small"
-              variant="text"
-              @click="copiar(String(key), String(value))"
-            />
-
-            <v-btn
-              aria-label="Editar"
-              density="comfortable"
-              :disabled="locked"
-              :icon="icons.edit"
-              size="small"
-              variant="text"
-              @click="openEditDialog(String(key), String(value))"
-            />
-
-            <v-btn
-              aria-label="Remover"
-              color="error"
-              density="comfortable"
-              :disabled="locked"
-              :icon="icons.delete"
-              size="small"
-              variant="text"
-              @click="confirmandoRemover = String(key)"
-            />
-          </div>
-        </div>
-
-        <p class="text-caption text-medium-emphasis mt-3 mb-0">
-          Salvar uma alteração reinicia o app para aplicar as variáveis.
-        </p>
+        </TransitionGroup>
       </template>
 
       <div v-else class="text-center py-6 text-medium-emphasis">
@@ -146,6 +145,43 @@
         <p class="mb-1">Nenhuma variável configurada</p>
         <p class="text-caption mb-0">Use "Adicionar" ou cole um arquivo .env em "Importar .env".</p>
       </div>
+
+      <!-- Mudanças pendentes: só vão para o servidor no Aplicar, com um reinício só. -->
+      <v-expand-transition>
+        <div v-if="pendentes > 0" class="env-apply">
+          <div class="env-apply__resumo">
+            <strong>{{ pendentes === 1 ? '1 alteração' : `${pendentes} alterações` }} sem aplicar</strong>
+            <span class="text-caption text-medium-emphasis">{{ resumo }} · aplicar reinicia o app</span>
+          </div>
+
+          <div class="d-flex ga-2">
+            <v-btn
+              :disabled="aplicando"
+              :prepend-icon="icons.undo"
+              size="small"
+              variant="text"
+              @click="descartar"
+            >
+              Descartar
+            </v-btn>
+
+            <ProgressButton
+              :busy="aplicando"
+              color="primary"
+              :disabled="locked"
+              :icon="icons.save"
+              :label="aplicando ? 'Aplicando…' : 'Aplicar e reiniciar'"
+              :label-key="aplicando ? 'busy' : 'idle'"
+              size="small"
+              @click="aplicar"
+            />
+          </div>
+        </div>
+      </v-expand-transition>
+
+      <p v-if="pendentes === 0 && linhas.length > 0" class="text-caption text-medium-emphasis mt-3 mb-0">
+        As alterações ficam pendentes até você clicar em "Aplicar".
+      </p>
     </v-card-text>
   </v-card>
 
@@ -214,17 +250,16 @@
       </v-card-text>
 
       <v-card-actions>
-        <span class="text-caption text-medium-emphasis ml-2">Salvar reinicia o app.</span>
+        <span class="text-caption text-medium-emphasis ml-2">Fica pendente até você aplicar.</span>
         <v-spacer />
         <v-btn variant="text" @click="dialogEnvVar = false">Cancelar</v-btn>
 
         <v-btn
           color="primary"
-          :disabled="!hasValidEntries || locked"
-          :loading="salvandoDialogo"
+          :disabled="!hasValidEntries"
           @click="handleAddMultiple"
         >
-          Salvar {{ validCount > 1 ? `(${validCount})` : "" }}
+          Adicionar {{ validCount > 1 ? `(${validCount})` : "" }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -252,17 +287,16 @@
       </v-card-text>
 
       <v-card-actions>
-        <span class="text-caption text-medium-emphasis ml-2">Salvar reinicia o app.</span>
+        <span class="text-caption text-medium-emphasis ml-2">Fica pendente até você aplicar.</span>
         <v-spacer />
         <v-btn variant="text" @click="dialogEditEnvVar = false">Cancelar</v-btn>
 
         <v-btn
           color="primary"
-          :disabled="!editingEnvVar.key.trim() || locked"
-          :loading="salvandoDialogo"
+          :disabled="!editingEnvVar.key.trim()"
           @click="handleUpdateEnvVar"
         >
-          Salvar
+          OK
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -299,14 +333,13 @@ PORT=3000"
       </v-card-text>
 
       <v-card-actions>
-        <span class="text-caption text-medium-emphasis ml-2">Salvar reinicia o app.</span>
+        <span class="text-caption text-medium-emphasis ml-2">Fica pendente até você aplicar.</span>
         <v-spacer />
         <v-btn variant="text" @click="dialogImportEnv = false">Cancelar</v-btn>
 
         <v-btn
           color="primary"
-          :disabled="!envFileContent || locked"
-          :loading="salvandoDialogo"
+          :disabled="!envFileContent"
           @click="handleImportEnv"
         >
           Importar
@@ -317,13 +350,15 @@ PORT=3000"
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+  import ProgressButton from '@/components/ui/ProgressButton.vue'
   import { useToast } from '@/shared/composables/useToast'
   import { icons } from '@/shared/icons'
 
   type EnvVar = { key: string, value: string }
-  /** A página chama com true quando salvou; o card só fecha o diálogo nesse caso. */
+  /** A página chama com true quando salvou; só então o rascunho é limpo. */
   type Done = (ok: boolean) => void
+  type Estado = 'igual' | 'nova' | 'alterada' | 'removida'
 
   const props = defineProps<{
     variables?: Record<string, string>
@@ -334,14 +369,93 @@ PORT=3000"
   }>()
 
   const emit = defineEmits<{
-    'add': [envVar: EnvVar, done: Done]
-    'add-multiple': [envVars: EnvVar[], done: Done]
-    'update': [oldKey: string, envVar: EnvVar, done: Done]
-    'remove': [key: string, done: Done]
+    apply: [variables: Record<string, string>, done: Done]
   }>()
 
   const toast = useToast()
   const total = computed(() => Object.keys(props.variables ?? {}).length)
+
+  // --- Rascunho: as mudanças ficam aqui até "Aplicar" ---
+  const ROTULO_ESTADO: Record<Estado, string> = { igual: '', nova: 'nova', alterada: 'alterada', removida: 'removida' }
+  const rascunho = ref<Record<string, string> | null>(null)
+  const aplicando = ref(false)
+
+  const original = computed(() => props.variables ?? {})
+  const atual = computed(() => rascunho.value ?? original.value)
+
+  function editar (mudar: (vars: Record<string, string>) => void) {
+    const vars = { ...atual.value }
+    mudar(vars)
+    rascunho.value = vars
+  }
+
+  const linhas = computed(() => {
+    const lista: Array<EnvVar & { estado: Estado }> = []
+    for (const [key, value] of Object.entries(atual.value)) {
+      let estado: Estado = 'igual'
+      if (!(key in original.value)) estado = 'nova'
+      else if (original.value[key] !== value) estado = 'alterada'
+      lista.push({ key, value, estado })
+    }
+    for (const [key, value] of Object.entries(original.value)) {
+      if (!(key in atual.value)) lista.push({ key, value, estado: 'removida' })
+    }
+    return lista
+  })
+
+  const contagem = computed(() => {
+    const c = { nova: 0, alterada: 0, removida: 0 }
+    for (const l of linhas.value) {
+      if (l.estado !== 'igual') c[l.estado]++
+    }
+    return c
+  })
+  const pendentes = computed(() => contagem.value.nova + contagem.value.alterada + contagem.value.removida)
+  const resumo = computed(() => {
+    const partes: string[] = []
+    const { nova, alterada, removida } = contagem.value
+    if (nova) partes.push(nova === 1 ? '1 nova' : `${nova} novas`)
+    if (alterada) partes.push(alterada === 1 ? '1 alterada' : `${alterada} alteradas`)
+    if (removida) partes.push(removida === 1 ? '1 removida' : `${removida} removidas`)
+    return partes.join(', ')
+  })
+
+  // Sem nada pendente, o rascunho volta a acompanhar o servidor.
+  watch(pendentes, n => {
+    if (n === 0) rascunho.value = null
+  })
+
+  function remover (key: string) {
+    editar(vars => {
+      delete vars[key]
+    })
+  }
+
+  function restaurar (key: string) {
+    editar(vars => {
+      vars[key] = original.value[key] ?? ''
+    })
+  }
+
+  function descartar () {
+    rascunho.value = null
+  }
+
+  function aplicar () {
+    if (!rascunho.value || aplicando.value) return
+    aplicando.value = true
+    emit('apply', { ...rascunho.value }, ok => {
+      aplicando.value = false
+      if (ok) rascunho.value = null
+    })
+  }
+
+  // Sair da página com mudanças sem aplicar: o navegador pergunta antes.
+  function avisarSaida (event: BeforeUnloadEvent) {
+    if (pendentes.value > 0) event.preventDefault()
+  }
+  onMounted(() => window.addEventListener('beforeunload', avisarSaida))
+  onBeforeUnmount(() => window.removeEventListener('beforeunload', avisarSaida))
 
   const textoBloqueio = computed(() => props.status === 'RESTARTING'
     ? 'Reiniciando o app para aplicar as variáveis. Dá para editar de novo quando terminar.'
@@ -380,29 +494,6 @@ PORT=3000"
     }
   }
 
-  // --- Remover com confirmação na linha ---
-  const confirmandoRemover = ref<string | null>(null)
-  const removendo = ref<string | null>(null)
-
-  function remover (key: string) {
-    removendo.value = key
-    emit('remove', key, () => {
-      removendo.value = null
-      confirmandoRemover.value = null
-    })
-  }
-
-  // Diálogos: ficam abertos (com o que foi digitado) até a página confirmar que salvou.
-  const salvandoDialogo = ref(false)
-
-  function aoSalvar (fechar: () => void): Done {
-    salvandoDialogo.value = true
-    return ok => {
-      salvandoDialogo.value = false
-      if (ok) fechar()
-    }
-  }
-
   function abrirImportar () {
     importError.value = ''
     dialogImportEnv.value = true
@@ -437,15 +528,11 @@ PORT=3000"
     }))
     if (entries.length === 0) return
 
-    const done = aoSalvar(() => {
-      dialogEnvVar.value = false
-      newEnvVars.value = [{ key: '', value: '' }]
+    editar(vars => {
+      for (const e of entries) vars[e.key] = e.value
     })
-    if (entries.length === 1 && entries[0]) {
-      emit('add', entries[0], done)
-    } else {
-      emit('add-multiple', entries, done)
-    }
+    dialogEnvVar.value = false
+    newEnvVars.value = [{ key: '', value: '' }]
   }
 
   function openEditDialog (key: string, value: string) {
@@ -458,12 +545,12 @@ PORT=3000"
     const key = editingEnvVar.value.key.trim()
     if (!key) return
 
-    emit('update', editingOriginalKey.value, {
-      key,
-      value: editingEnvVar.value.value,
-    }, aoSalvar(() => {
-      dialogEditEnvVar.value = false
-    }))
+    const antiga = editingOriginalKey.value
+    editar(vars => {
+      if (antiga !== key) delete vars[antiga]
+      vars[key] = editingEnvVar.value.value
+    })
+    dialogEditEnvVar.value = false
   }
 
   function handleEnvPaste (event: ClipboardEvent) {
@@ -558,10 +645,11 @@ PORT=3000"
       return
     }
 
-    emit('add-multiple', parsed, aoSalvar(() => {
-      dialogImportEnv.value = false
-      envFileContent.value = ''
-    }))
+    editar(vars => {
+      for (const e of parsed) vars[e.key] = e.value
+    })
+    dialogImportEnv.value = false
+    envFileContent.value = ''
   }
 </script>
 
@@ -609,11 +697,81 @@ PORT=3000"
   background: rgba(var(--v-theme-on-surface), 0.03);
 }
 
-.env-row--confirm {
-  background: rgba(var(--v-theme-error), 0.08);
+.env-row--nova,
+.env-row--alterada {
+  background: rgba(var(--v-theme-primary), 0.06);
+  box-shadow: inset 3px 0 0 rgb(var(--v-theme-primary));
+}
+
+.env-row--removida {
+  background: rgba(var(--v-theme-error), 0.06);
+  box-shadow: inset 3px 0 0 rgb(var(--v-theme-error));
+}
+
+.env-row--removida .env-row__key code,
+.env-row--removida .env-row__value code {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.env-row--nova .env-row__key,
+.env-row--alterada .env-row__key,
+.env-row--removida .env-row__key {
+  padding-left: 10px;
+}
+
+.env-tag {
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 8px;
+  padding: 1px 6px;
+}
+
+.env-tag--nova,
+.env-tag--alterada {
+  background: rgba(var(--v-theme-primary), 0.16);
+  color: rgb(var(--v-theme-primary));
+}
+
+.env-tag--removida {
+  background: rgba(var(--v-theme-error), 0.16);
+  color: rgb(var(--v-theme-error));
+}
+
+.env-apply {
+  align-items: center;
+  background: rgba(var(--v-theme-primary), 0.08);
+  border: 1px solid rgba(var(--v-theme-primary), 0.3);
+  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding: 10px 12px;
+}
+
+.env-apply__resumo {
+  display: flex;
+  flex-direction: column;
+}
+
+.env-row-enter-active,
+.env-row-leave-active {
+  transition: opacity 200ms, transform 200ms;
+}
+
+.env-row-enter-from,
+.env-row-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 .env-row__key {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
   font-weight: 600;
   overflow-wrap: anywhere;
 }

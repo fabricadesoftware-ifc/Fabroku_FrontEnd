@@ -99,7 +99,7 @@
 
 <script setup lang="ts">
   import type { App } from '@/modules/applications/domain/models'
-  import { onMounted, ref } from 'vue'
+  import { onMounted, ref, watch } from 'vue'
 
   import { appRepository } from '@/modules/applications/infrastructure/http/app-repository'
   import { icons } from '@/shared/icons'
@@ -110,16 +110,20 @@
 
   const lastCommit = ref<{ sha: string, sha_short: string, message: string, author: string, date: string, url: string } | null>(null)
 
-  onMounted(async () => {
+  async function carregarCommit () {
     if (!props.app.id) return
     try {
       const commit = await appRepository.getLastCommit(props.app.id)
-      if (!('error' in commit)) {
-        lastCommit.value = commit
-      }
+      lastCommit.value = 'error' in commit ? null : commit
     } catch {
-      // Silently fail — commit info is supplementary
+      // Detalhe do commit é complementar: sem ele fica o SHA curto.
     }
+  }
+
+  onMounted(carregarCommit)
+  // Deploy novo troca o SHA; sem isso o card ficava no commit antigo (ou vazio) até o F5.
+  watch(() => props.app.last_commit_sha, (novo, antigo) => {
+    if (novo && novo !== antigo) void carregarCommit()
   })
 
   function formatDate (dateString?: string) {

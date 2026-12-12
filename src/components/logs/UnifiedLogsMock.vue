@@ -244,7 +244,9 @@
   const copied = ref(false)
   const streaming = ref(false)
 
-  const ERROR_PATTERNS = /\berror\b|erro|failed|failure|falhou|fatal|denied|cannot|couldn't|could not|exception|traceback|no such file|exit status|healthcheck failed|timeout/i
+  // "erro"/"error" só como palavra solta: não pega nomes como demo-erro, exemplo-erro
+  // nem identificadores como add_error_messages.
+  const ERROR_PATTERNS = /(?<![\w./-])(?:errors?|erros?)(?![\w./-])|failed|failure|falhou|fatal|denied|cannot|couldn't|could not|exception|traceback|no such file|exit status|healthcheck failed|timeout/i
   const WARNING_PATTERNS = /\bwarning\b|aviso|deprecated|skipping|already exists|unhealthy|timeout|not found/i
   const SUCCESS_PATTERNS = /\bsuccess\b|successful|sucesso|deployed|created|configured|linked|done|complete|completed|\bok\b|all checks successful/i
   const STEP_PATTERNS = /^[-=]+>\s|^----->|^=====>|^running |^building |^installing |^applying /i

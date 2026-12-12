@@ -231,12 +231,11 @@
         })
         return
       }
-      // Pode adicionar outros diagnósticos aqui
-      alert(
-        'Nenhum problema crítico detectado. Veja os logs para mais detalhes.',
-      )
+      // Sem causa conhecida (token, permissão): o motivo do erro está no log do deploy.
+      const motivo = status?.state === 'FAILURE' && status.status ? `: ${status.status}` : ''
+      toast.info(`Sem problema de acesso ao GitHub${motivo}. Veja o log do deploy abaixo.`)
     } catch {
-      alert('Erro ao diagnosticar. Tente novamente.')
+      toast.error('Não foi possível diagnosticar. Tente de novo.')
     }
   }
 
@@ -422,7 +421,9 @@
       if (appStore.currentApp?.id) {
         await logStore.fetchLogsByApp(Number(appStore.currentApp.id))
         await fetchServices()
-        if (canManageProcesses.value) {
+        // App em criação/deploy ainda não existe no Dokku: buscar agora dava
+        // "App X does not exist". O watch de status busca quando ele fica RUNNING.
+        if (canManageProcesses.value && !isTransientAppStatus(appStore.currentApp.status)) {
           void fetchAppProcesses(true)
         }
         await startLogStreamIfNeeded()
@@ -492,6 +493,9 @@
       }
       // Logs runtime quando RUNNING
       if (newStatus === 'RUNNING') {
+        if (canManageProcesses.value && (processScaleError.value || appProcesses.value.length === 0)) {
+          void fetchAppProcesses(true)
+        }
         startRuntimeLogsPolling()
       } else {
         stopRuntimeLogsPolling()

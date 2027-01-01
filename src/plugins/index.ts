@@ -8,9 +8,9 @@
 import type { App } from 'vue'
 import { createPinia } from 'pinia'
 import router from '../router'
+import { openReplayPinia } from './openreplayPinia'
 // Plugins
 import vuetify from './vuetify'
-import { openReplayPinia } from './openreplayPinia'
 
 const pinia = createPinia()
 // estado dos stores nas gravações do OpenReplay (sem token/senha)

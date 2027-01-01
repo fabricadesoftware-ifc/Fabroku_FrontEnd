@@ -32,7 +32,9 @@ export const useAuthStore = defineStore('auth', () => {
   // LGPD: registra o aceite no backend e libera o uso (a janela de termos some)
   const aceitarTermos = async () => {
     await authRepository.aceitarTermos()
-    if (user.value) user.value = { ...user.value, termos_aceitos: true }
+    if (user.value) {
+      user.value = { ...user.value, termos_aceitos: true }
+    }
   }
 
   // Verifica se está autenticado (chama o backend)

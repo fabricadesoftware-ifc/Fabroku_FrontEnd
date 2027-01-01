@@ -325,7 +325,7 @@
 
   const projectStore = useProjectStore()
   const appStore = useAppStore()
-  const { users, loading: usersLoading, fetch: fetchUsers } = useAdminUsers(adminUserRepository)
+  const { users, fetch: fetchUsers } = useAdminUsers(adminUserRepository)
 
   const loading = ref(true)
   const projectsLoading = ref(true)

@@ -30,19 +30,22 @@
             <tr>
               <th class="sortable-header" @click="sortBy('project_name')">
                 Projeto
-                <v-icon v-if="sortColumn === 'project_name'" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" class="ml-1" />
+                <v-icon v-if="sortColumn === 'project_name'" class="ml-1" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" />
               </th>
+
               <th class="sortable-header" @click="sortBy('app_name')">
                 App
-                <v-icon v-if="sortColumn === 'app_name'" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" class="ml-1" />
+                <v-icon v-if="sortColumn === 'app_name'" class="ml-1" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" />
               </th>
+
               <th class="sortable-header" @click="sortBy('service_name')">
                 Serviço
-                <v-icon v-if="sortColumn === 'service_name'" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" class="ml-1" />
+                <v-icon v-if="sortColumn === 'service_name'" class="ml-1" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" />
               </th>
+
               <th class="sortable-header text-right" @click="sortBy('size_bytes')">
                 Tamanho
-                <v-icon v-if="sortColumn === 'size_bytes'" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" class="ml-1" />
+                <v-icon v-if="sortColumn === 'size_bytes'" class="ml-1" :icon="sortDirection === 'asc' ? icons.arrowUp : icons.arrowDown" size="small" />
               </th>
             </tr>
           </thead>
@@ -64,8 +67,8 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed } from 'vue'
   import type { StorageUsage } from '@/modules/administration/domain/models'
+  import { computed, ref } from 'vue'
   import { icons } from '@/shared/icons'
 
   const props = defineProps<{
@@ -87,29 +90,35 @@
 
     const services = [...props.usage.services]
 
+    // eslint-disable-next-line unicorn/no-array-sort -- tsconfig target does not include ES2023 Array#toSorted.
     return services.sort((a, b) => {
       let aValue: any
       let bValue: any
 
       switch (sortColumn.value) {
-        case 'project_name':
+        case 'project_name': {
           aValue = a.project_name?.toLowerCase() || ''
           bValue = b.project_name?.toLowerCase() || ''
           break
-        case 'app_name':
+        }
+        case 'app_name': {
           aValue = a.app_name?.toLowerCase() || ''
           bValue = b.app_name?.toLowerCase() || ''
           break
-        case 'service_name':
+        }
+        case 'service_name': {
           aValue = (a.container_name || a.service_name)?.toLowerCase() || ''
           bValue = (b.container_name || b.service_name)?.toLowerCase() || ''
           break
-        case 'size_bytes':
+        }
+        case 'size_bytes': {
           aValue = a.size_bytes || 0
           bValue = b.size_bytes || 0
           break
-        default:
+        }
+        default: {
           return 0
+        }
       }
 
       if (aValue < bValue) return sortDirection.value === 'asc' ? -1 : 1
@@ -118,7 +127,7 @@
     })
   })
 
-  function sortBy(column: SortColumn) {
+  function sortBy (column: SortColumn) {
     if (sortColumn.value === column) {
       // Alterna direção se clicar na mesma coluna
       sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'

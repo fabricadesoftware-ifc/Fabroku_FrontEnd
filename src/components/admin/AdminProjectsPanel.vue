@@ -15,34 +15,35 @@
       v-model="selectedUserId"
       class="mb-4"
       clearable
-      :items="allUsers"
+      density="compact"
+      hide-details
       item-title="label"
       item-value="id"
+      :items="allUsers"
       label="Filtrar por usuário específico"
       prepend-inner-icon="mdi-account-filter"
       variant="outlined"
-      density="compact"
-      hide-details
     >
       <template #item="{ props: itemProps, item }">
         <v-list-item v-bind="itemProps">
           <template #prepend>
             <UserAvatar
               :alt="item.raw.name || item.raw.email"
-              :src="item.raw.avatar_url"
-              size="32"
               class="mr-2"
+              size="32"
+              :src="item.raw.avatar_url"
             />
           </template>
         </v-list-item>
       </template>
+
       <template #selection="{ item }">
         <div class="d-flex align-center">
           <UserAvatar
             :alt="item.raw.name || item.raw.email"
-            :src="item.raw.avatar_url"
-            size="24"
             class="mr-2"
+            size="24"
+            :src="item.raw.avatar_url"
           />
           {{ item.raw.label }}
         </div>
@@ -151,22 +152,23 @@
   const allUsers = computed(() => {
     const usersMap = new Map()
 
-    props.projects.forEach(project => {
-      project.users_detail?.forEach(user => {
+    for (const project of props.projects) {
+      if (project.users_detail) for (const user of project.users_detail) {
         if (!usersMap.has(user.id)) {
           usersMap.set(user.id, {
             id: user.id,
             name: user.name,
             email: user.email,
             avatar_url: user.avatar_url,
-            label: user.name || user.email
+            label: user.name || user.email,
           })
         }
-      })
-    })
+      }
+    }
 
+    // eslint-disable-next-line unicorn/no-array-sort -- tsconfig target does not include ES2023 Array#toSorted.
     return Array.from(usersMap.values()).sort((a, b) =>
-      (a.label || '').localeCompare(b.label || '')
+      (a.label || '').localeCompare(b.label || ''),
     )
   })
 
@@ -183,7 +185,7 @@
     // Filtra por usuário específico se selecionado
     if (selectedUserId.value !== null) {
       filtered = filtered.filter(project =>
-        project.users_detail?.some(user => user.id === selectedUserId.value)
+        project.users_detail?.some(user => user.id === selectedUserId.value),
       )
     }
 
